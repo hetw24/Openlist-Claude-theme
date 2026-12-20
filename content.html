@@ -1,0 +1,4365 @@
+<style>
+    .hope-ui-light,
+    .hope-ui-dark {
+        --hope-colors-background: transparent;
+    }
+
+    /* 隐藏 Powered by，保留音乐加强入口 */
+    .footer .hope-stack > span:not(.music-sep):not(.music-remote),
+    .footer .hope-stack > a:first-of-type {
+        display: none;
+    }
+
+    /*
+     * 当前歌曲中间区域恢复灰色。
+     * body 前缀用于覆盖头部中原有的橙色主题规则。
+     */
+    body.hope-ui-light .aplayer .aplayer-list ol li.aplayer-list-light,
+    body.hope-ui-light .aplayer .aplayer-list ol li.aplayer-list-light:hover {
+        background-color: #f0f0ee !important;
+        background-image: none !important;
+        color: #141413 !important;
+        border-left: 0 !important;
+        box-shadow: none !important;
+    }
+
+    body.hope-ui-dark .aplayer .aplayer-list ol li.aplayer-list-light,
+    body.hope-ui-dark .aplayer .aplayer-list ol li.aplayer-list-light:hover {
+        background-color: #393835 !important;
+        background-image: none !important;
+        color: #eceae4 !important;
+        border-left: 0 !important;
+        box-shadow: none !important;
+    }
+
+    /* 左侧当前歌曲指示条改为陶土橙 */
+    body.hope-ui-light .aplayer .aplayer-list ol li.aplayer-list-light .aplayer-list-cur {
+        border-left: 3px solid #d97757 !important;
+        background-color: transparent !important;
+    }
+
+    body.hope-ui-dark .aplayer .aplayer-list ol li.aplayer-list-light .aplayer-list-cur {
+        border-left: 3px solid #e38b6d !important;
+        background-color: transparent !important;
+    }
+
+    /* 兼容部分 APlayer 版本使用伪元素显示指示条 */
+    body.hope-ui-light .aplayer .aplayer-list ol li.aplayer-list-light::before,
+    body.hope-ui-light .aplayer .aplayer-list ol li.aplayer-list-light::after {
+        border-left-color: #d97757 !important;
+    }
+
+    body.hope-ui-dark .aplayer .aplayer-list ol li.aplayer-list-light::before,
+    body.hope-ui-dark .aplayer .aplayer-list ol li.aplayer-list-light::after {
+        border-left-color: #e38b6d !important;
+    }
+
+    /* Footer 音乐遥控栏，不覆盖播放器内容 */
+    .music-remote {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: 8px;
+    }
+
+    .music-remote button,
+    .music-plus-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 9999px;
+        cursor: pointer;
+        font-size: 13px;
+        line-height: 1;
+        transition:
+            background-color 0.18s ease,
+            border-color 0.18s ease,
+            color 0.18s ease,
+            transform 0.18s ease;
+    }
+
+    .music-remote button i {
+        font-size: 13px;
+        font-style: normal;
+        line-height: 1;
+        pointer-events: none;
+    }
+
+    .music-remote button:hover,
+    .music-plus-toggle:hover {
+        transform: translateY(-1px);
+    }
+
+    .music-remote button:active,
+    .music-plus-toggle:active {
+        transform: translateY(0) scale(0.96);
+    }
+
+    .music-remote button:focus-visible,
+    .music-plus-toggle:focus-visible {
+        outline: 2px solid var(--cm-light-primary);
+        outline-offset: 2px;
+    }
+
+    /* 浅色：控件使用暖灰底，陶土橙只作为图标和激活色 */
+    .hope-ui-light .music-remote button,
+    .hope-ui-light .music-plus-toggle {
+        background: var(--cm-light-tonal);
+        border-color: var(--cm-light-outline);
+        color: var(--cm-light-primary);
+    }
+
+    .hope-ui-light .music-remote button:hover,
+    .hope-ui-light .music-plus-toggle:hover {
+        background: var(--cm-light-primary-container);
+        border-color: var(--cm-light-primary);
+        color: var(--cm-light-on-primary-container);
+    }
+
+    /* 深色：控件使用深色 tonal 层，避免出现突兀的浅橙块 */
+    .hope-ui-dark .music-remote button,
+    .hope-ui-dark .music-plus-toggle {
+        background: var(--cm-dark-tonal);
+        border-color: var(--cm-dark-outline);
+        color: var(--cm-dark-primary);
+    }
+
+    .hope-ui-dark .music-remote button:hover,
+    .hope-ui-dark .music-plus-toggle:hover {
+        background: var(--cm-dark-primary-container);
+        border-color: var(--cm-dark-primary);
+        color: var(--cm-dark-on-primary-container);
+    }
+
+    /* 播放中：中间按钮使用主色，状态更容易识别 */
+    .music-remote button[data-music-action="toggle"][data-state="playing"] {
+        background: var(--cm-light-primary);
+        border-color: var(--cm-light-primary);
+        color: #ffffff;
+    }
+
+    .hope-ui-dark .music-remote button[data-music-action="toggle"][data-state="playing"] {
+        background: var(--cm-dark-primary);
+        border-color: var(--cm-dark-primary);
+        color: #191918;
+    }
+
+    body.music-plus .music-plus-toggle {
+        background: var(--cm-light-primary-container);
+        border-color: var(--cm-light-primary);
+        color: var(--cm-light-on-primary-container);
+    }
+
+    body.hope-ui-dark.music-plus .music-plus-toggle {
+        background: var(--cm-dark-primary-container);
+        border-color: var(--cm-dark-primary);
+        color: var(--cm-dark-on-primary-container);
+    }
+
+    .footer .hope-stack {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    /* Footer 音乐加强按钮 */
+    .music-plus-toggle {
+        padding: 0 12px;
+        font-size: inherit;
+    }
+
+    @media screen and (max-width: 600px) {
+        .music-remote {
+            flex-basis: 100%;
+            justify-content: center;
+            width: 100%;
+            margin: 6px 0 0;
+            padding-top: 8px;
+            border-top: 1px solid var(--cm-light-outline);
+        }
+
+        .hope-ui-dark .music-remote {
+            border-top-color: var(--cm-dark-outline);
+        }
+
+        .music-remote button {
+            min-width: 42px;
+            height: 40px;
+            font-size: 15px;
+        }
+
+        .music-remote button i {
+            font-size: 15px;
+        }
+    }
+
+    /* 音乐加强：右上角单行歌词与可跳转列表 */
+    .music-plus .aplayer .aplayer-lrc {
+        display: none !important;
+    }
+
+    #claude-lyric-overlay {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        right: 24px;
+        z-index: 1000;
+        display: none;
+        width: min(46vw, 560px);
+        pointer-events: none;
+    }
+
+    body.music-plus #claude-lyric-overlay.has-lyrics {
+        display: block;
+    }
+
+    .claude-lyric-current {
+        display: block;
+        width: 100%;
+        padding: 4px 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font-family: var(--font-serif);
+        font-size: clamp(20px, 2.2vw, 30px);
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: right;
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.12);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: auto;
+    }
+
+    .claude-lyric-current::after {
+        content: '⌄';
+        display: inline-block;
+        margin-left: 8px;
+        font-family: var(--font-sans);
+        font-size: 0.7em;
+        font-weight: 500;
+        opacity: 0.55;
+        transition: transform 0.2s ease;
+    }
+
+    #claude-lyric-overlay.is-open .claude-lyric-current::after {
+        transform: rotate(180deg);
+    }
+
+    .hope-ui-light .claude-lyric-current {
+        color: var(--cm-light-text);
+    }
+
+    .hope-ui-dark .claude-lyric-current {
+        color: var(--cm-dark-text);
+    }
+
+    .claude-lyric-panel {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: min(86vw, 480px);
+        max-height: min(52vh, 460px);
+        padding: 8px;
+        overflow: auto;
+        box-sizing: border-box;
+        border-radius: 16px;
+        pointer-events: auto;
+        overscroll-behavior: contain;
+    }
+
+    .claude-lyric-panel[hidden] {
+        display: none !important;
+    }
+
+    .hope-ui-light .claude-lyric-panel {
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--cm-light-outline);
+        box-shadow: 0 10px 30px rgba(20, 20, 19, 0.12);
+    }
+
+    .hope-ui-dark .claude-lyric-panel {
+        background: rgba(35, 34, 32, 0.96);
+        border: 1px solid var(--cm-dark-outline);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    .claude-lyric-line {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: left;
+        transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .claude-lyric-line:hover,
+    .claude-lyric-line.is-current {
+        background: var(--cm-light-primary-container);
+        color: var(--cm-light-on-primary-container);
+    }
+
+    .hope-ui-dark .claude-lyric-line:hover,
+    .hope-ui-dark .claude-lyric-line.is-current {
+        background: var(--cm-dark-primary-container);
+        color: var(--cm-dark-on-primary-container);
+    }
+
+    .claude-lyric-time {
+        display: inline-block;
+        min-width: 42px;
+        margin-right: 8px;
+        opacity: 0.55;
+        font-family: var(--font-mono);
+        font-size: 11px;
+    }
+
+    @media screen and (max-width: 600px) {
+        #claude-lyric-overlay {
+            top: max(12px, env(safe-area-inset-top));
+            right: 14px;
+            width: calc(100vw - 28px);
+        }
+
+        .claude-lyric-current {
+            font-size: 20px;
+        }
+
+        .claude-lyric-panel {
+            width: 100%;
+            max-height: 50vh;
+        }
+    }
+
+    /*
+     * 首页布局：主体在上方空间居中，一言贴在欢迎区底部（底部按钮上方）
+     */
+    html.cl-home #claude-hero {
+        padding-bottom: 8px !important;
+    }
+
+    .claude-hero-main {
+        margin: auto 0;
+    }
+
+    /* IP + 天气卡片 */
+    .claude-ipcard {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 14px 20px;
+        width: min(100%, 440px);
+        margin: 22px auto 0;
+        padding: 14px 18px;
+        border-radius: 20px;
+        box-sizing: border-box;
+        text-align: left;
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .claude-ipcard.is-ready {
+        opacity: 1;
+        transform: none;
+    }
+
+    .claude-ipcard[hidden] {
+        display: none !important;
+    }
+
+    .hope-ui-light .claude-ipcard {
+        background: var(--cm-light-card);
+        border: 1px solid var(--cm-light-outline);
+        color: var(--cm-light-text);
+    }
+
+    .hope-ui-dark .claude-ipcard {
+        background: var(--cm-dark-card);
+        border: 1px solid var(--cm-dark-outline);
+        color: var(--cm-dark-text);
+    }
+
+    .claude-ipcard-weather {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-right: 20px;
+        border-right: 1px solid var(--cm-light-outline);
+    }
+
+    .hope-ui-dark .claude-ipcard-weather {
+        border-right-color: var(--cm-dark-outline);
+    }
+
+    .claude-ipcard-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 17px;
+    }
+
+    .hope-ui-light .claude-ipcard-icon {
+        background: var(--cm-light-primary-container);
+        color: var(--cm-light-on-primary-container);
+    }
+
+    .hope-ui-dark .claude-ipcard-icon {
+        background: var(--cm-dark-primary-container);
+        color: var(--cm-dark-on-primary-container);
+    }
+
+    .claude-ipcard-temp {
+        font-family: var(--font-serif);
+        font-size: 26px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: -0.02em;
+    }
+
+    .claude-ipcard-desc,
+    .claude-ipcard-meta {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 1.4;
+        white-space: nowrap;
+    }
+
+    .claude-ipcard-place {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.4;
+        min-width: 0;
+    }
+
+    .claude-ipcard-place i {
+        font-size: 12px;
+    }
+
+    .hope-ui-light .claude-ipcard-place i { color: var(--cm-light-primary); }
+    .hope-ui-dark .claude-ipcard-place i { color: var(--cm-dark-primary); }
+
+    .claude-ipcard-place span,
+    .claude-ipcard-meta {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .claude-ipcard-ip {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .claude-ipcard-ip:hover {
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+    }
+
+    .hope-ui-light .claude-ipcard-desc,
+    .hope-ui-light .claude-ipcard-meta { color: var(--cm-light-subtext); }
+    .hope-ui-dark .claude-ipcard-desc,
+    .hope-ui-dark .claude-ipcard-meta { color: var(--cm-dark-subtext); }
+
+    /* 一言：底部引言 */
+    .claude-quote {
+        position: relative;
+        max-width: 520px;
+        margin: 40px auto 0;
+        padding: 18px 28px 0;
+        cursor: pointer;
+        opacity: 0;
+        transform: translateY(6px);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .claude-quote.is-ready {
+        opacity: 1;
+        transform: none;
+    }
+
+    .claude-quote.is-ready.is-fading,
+    .claude-quote.is-ready.is-loading {
+        opacity: 0.35;
+    }
+
+    /* 顶部一条短的陶土橙细线，作为分隔 */
+    .claude-quote::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 28px;
+        height: 2px;
+        border-radius: 2px;
+        transform: translateX(-50%);
+        background: var(--cm-light-primary);
+        opacity: 0.7;
+    }
+
+    .hope-ui-dark .claude-quote::before {
+        background: var(--cm-dark-primary);
+    }
+
+    .claude-quote-text {
+        margin: 0;
+        padding: 0;
+        border: 0 !important;
+        font-family: var(--font-serif);
+        font-size: 15px;
+        font-style: italic;
+        line-height: 1.8;
+        letter-spacing: 0.02em;
+    }
+
+    .claude-quote-text::before { content: '「'; opacity: 0.45; }
+    .claude-quote-text::after { content: '」'; opacity: 0.45; }
+
+    .claude-quote-from {
+        margin-top: 6px;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+    }
+
+    .claude-quote-from:not(:empty)::before {
+        content: '— ';
+    }
+
+    .claude-quote-from:empty {
+        display: none;
+    }
+
+    /* 悬停时文字出现虚线下划线，提示可以点 */
+    .claude-quote:hover .claude-quote-text,
+    .claude-quote:focus-visible .claude-quote-text {
+        text-decoration: underline dotted;
+        text-underline-offset: 5px;
+        text-decoration-thickness: 1px;
+    }
+
+    .claude-quote:focus-visible {
+        outline: 2px solid var(--cm-light-primary);
+        outline-offset: 6px;
+        border-radius: 8px;
+    }
+
+    .hope-ui-light .claude-quote-text { color: var(--cm-light-text); }
+    .hope-ui-light .claude-quote-from { color: var(--cm-light-subtext); }
+    .hope-ui-dark .claude-quote-text { color: var(--cm-dark-text); }
+    .hope-ui-dark .claude-quote-from { color: var(--cm-dark-subtext); }
+
+    @media screen and (max-width: 600px) {
+        .claude-quote {
+            margin-top: 28px;
+            padding: 16px 12px 0;
+        }
+
+        .claude-quote-text {
+            font-size: 14px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .claude-ipcard,
+        .claude-quote,
+        .music-remote button,
+        .music-plus-toggle,
+        .claude-lyric-current::after,
+        .claude-lyric-line {
+            transition-duration: 0.01ms !important;
+        }
+    }
+
+    /* =========================================================
+     * 移动端适配（≤600px 手机，≤360px 小屏手机）
+     * ========================================================= */
+
+    /* 触屏：去掉点按灰块，悬停位移在手机上会“卡住”，关掉 */
+    .claude-chip,
+    .claude-ipcard-ip,
+    .music-remote button,
+    .music-plus-toggle,
+    .claude-lyric-current,
+    .claude-lyric-line {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+
+    @media (hover: none) {
+        .music-remote button:hover,
+        .music-plus-toggle:hover {
+            transform: none;
+        }
+
+        .claude-quote:hover .claude-quote-text {
+            text-decoration: none;
+        }
+    }
+
+    @media screen and (max-width: 600px) {
+        /* iOS 输入框小于 16px 会自动放大页面 */
+        input,
+        select,
+        textarea {
+            font-size: 16px !important;
+        }
+
+        /* 列表卡片和弹窗：边距、圆角收一点 */
+        .obj-box {
+            padding: 8px 10px !important;
+        }
+
+        .hope-ui-light .obj-box,
+        .hope-ui-dark .obj-box {
+            border-radius: 18px !important;
+        }
+
+        .hope-modal__content {
+            width: calc(100vw - 24px) !important;
+            max-width: calc(100vw - 24px) !important;
+            border-radius: 20px !important;
+        }
+
+        /* 面包屑太长时横向滑动，不换成好几行 */
+        .nav .hope-breadcrumb__list {
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .nav .hope-breadcrumb__list::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav .hope-breadcrumb__item {
+            flex: none;
+        }
+
+        /* 首页欢迎区：手机顶栏和底栏更矮，减少预留高度 */
+        html.cl-home #claude-hero {
+            min-height: calc(100vh - 200px);
+            min-height: calc(100svh - 200px);
+            padding-bottom: 4vh;
+        }
+
+        #claude-hero {
+            margin-top: 8px;
+            padding: 8px 4px 4px;
+        }
+
+        .claude-hero-title {
+            font-size: 26px !important;
+            line-height: 1.35;
+        }
+
+        .claude-hero-sub {
+            margin-bottom: 16px;
+            padding: 0 8px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* 入口按钮：两个等宽，高度 44px 方便手指点 */
+        .claude-hero-chips {
+            flex-wrap: nowrap;
+            gap: 10px;
+            width: min(100%, 360px);
+            margin: 0 auto;
+        }
+
+        .claude-chip {
+            flex: 1 1 0;
+            justify-content: center;
+            min-width: 0;
+            min-height: 44px;
+            padding: 0 12px;
+            font-size: 14px;
+        }
+
+        /* IP 卡片：保持左右两栏，只是更紧凑 */
+        .claude-ipcard {
+            grid-template-columns: auto 1fr;
+            gap: 10px 14px;
+            width: min(100%, 360px);
+            margin-top: 18px;
+            padding: 12px 14px;
+            border-radius: 18px;
+        }
+
+        .claude-ipcard-weather {
+            gap: 10px;
+            padding: 0 14px 0 0;
+            border-bottom: 0;
+            border-right: 1px solid var(--cm-light-outline);
+        }
+
+        .hope-ui-dark .claude-ipcard-weather {
+            border-right-color: var(--cm-dark-outline);
+        }
+
+        .claude-ipcard-icon {
+            width: 34px;
+            height: 34px;
+            font-size: 15px;
+        }
+
+        .claude-ipcard-temp {
+            font-size: 22px;
+        }
+
+        .claude-ipcard-place {
+            align-items: flex-start;
+            font-size: 13px;
+        }
+
+        .claude-ipcard-place i {
+            margin-top: 3px;
+        }
+
+        /* 地名允许换行，别被省略号截掉 */
+        .claude-ipcard-place span {
+            white-space: normal;
+            overflow: visible;
+        }
+
+        .claude-ipcard-ip {
+            padding: 4px 0;
+        }
+
+        /* 底栏：音乐按钮换到第二行后，胶囊改成圆角卡片，并让开 iPhone 底部横条 */
+        .hope-ui-light .footer,
+        .hope-ui-dark .footer {
+            width: calc(100% - 24px) !important;
+            margin: 16px auto calc(12px + env(safe-area-inset-bottom)) !important;
+            padding: 8px 12px !important;
+            border-radius: 20px !important;
+        }
+
+        .music-plus-toggle {
+            min-height: 36px;
+        }
+
+        /* 播放器：贴满宽度，圆角收一点 */
+        .aplayer {
+            border-radius: 16px !important;
+        }
+
+        .aplayer .aplayer-list ol li {
+            height: 40px !important;
+            line-height: 40px !important;
+        }
+
+        /* 歌词：和电脑一样在右上角顶部（显示歌词时时钟自动隐藏） */
+        #claude-lyric-overlay {
+            top: max(12px, env(safe-area-inset-top));
+            left: auto;
+            right: 14px;
+            width: min(68vw, 320px);
+        }
+
+        .claude-lyric-current {
+            font-size: 16px;
+            text-align: right;
+        }
+
+        .claude-lyric-panel {
+            left: auto;
+            right: 0;
+            width: min(86vw, 360px);
+        }
+
+        .claude-lyric-line {
+            padding: 11px 10px;
+            font-size: 14px;
+        }
+
+        /* 公告卡片：让开底栏 + 底部横条 */
+        .cl-notice-host {
+            bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+        }
+    }
+
+    /* 小屏手机（iPhone SE 等）：IP 卡片上下排 */
+    @media screen and (max-width: 360px) {
+        .claude-hero-title {
+            font-size: 23px !important;
+        }
+
+        .claude-chip {
+            font-size: 13px;
+            padding: 0 8px;
+        }
+
+        .claude-ipcard {
+            grid-template-columns: 1fr;
+        }
+
+        .claude-ipcard-weather {
+            padding: 0 0 10px;
+            border-right: 0;
+            border-bottom: 1px solid var(--cm-light-outline);
+        }
+
+        .hope-ui-dark .claude-ipcard-weather {
+            border-bottom-color: var(--cm-dark-outline);
+        }
+    }
+
+    /* 横屏手机：高度太矮，欢迎区不强行撑满 */
+    @media screen and (max-height: 500px) and (orientation: landscape) {
+        html.cl-home #claude-hero {
+            min-height: 0;
+            padding-top: 12px;
+        }
+
+        .claude-quote {
+            margin-top: 20px;
+        }
+    }
+
+    /* 歌词切换：新句从下方浮上来（平时不动） */
+    @keyframes cl-lyric-swap {
+        from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+        to { opacity: 1; transform: none; filter: none; }
+    }
+
+    .claude-lyric-current-text {
+        display: inline-block;
+        max-width: calc(100% - 1.4em);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
+    }
+
+    .claude-lyric-current-text.is-swap {
+        animation: cl-lyric-swap 0.45s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* 前奏音符、纯音乐：字小一点、颜色淡一点，用主色 */
+    #claude-lyric-overlay[data-lyric-mode="intro"] .claude-lyric-current,
+    #claude-lyric-overlay[data-lyric-mode="pure"] .claude-lyric-current {
+        font-size: clamp(17px, 1.7vw, 22px);
+        font-weight: 500;
+        letter-spacing: 0.06em;
+    }
+
+    .hope-ui-light #claude-lyric-overlay[data-lyric-mode="intro"] .claude-lyric-current,
+    .hope-ui-light #claude-lyric-overlay[data-lyric-mode="pure"] .claude-lyric-current {
+        color: var(--cm-light-primary);
+    }
+
+    .hope-ui-dark #claude-lyric-overlay[data-lyric-mode="intro"] .claude-lyric-current,
+    .hope-ui-dark #claude-lyric-overlay[data-lyric-mode="pure"] .claude-lyric-current {
+        color: var(--cm-dark-primary);
+    }
+
+    /* 没有歌词列表可展开时，去掉下拉箭头 */
+    #claude-lyric-overlay.no-panel .claude-lyric-current {
+        cursor: default;
+    }
+
+    #claude-lyric-overlay.no-panel .claude-lyric-current::after {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .claude-lyric-current-text.is-swap {
+            animation: none !important;
+        }
+    }
+
+    /* 顶部正中的时钟（所有页面常驻） */
+    #claude-clock {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        z-index: 5;
+        display: block;
+        transform: translateX(-50%);
+        animation: cl-clock-in 0.5s cubic-bezier(0.2, 0, 0, 1);
+        text-align: center;
+        pointer-events: none;
+        user-select: none;
+    }
+
+
+    @keyframes cl-clock-in {
+        from { opacity: 0; transform: translate(-50%, -4px); }
+        to { opacity: 1; transform: translateX(-50%); }
+    }
+
+    .claude-clock-time {
+        font-family: var(--font-serif);
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 1.15;
+        letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .claude-clock-sec {
+        margin-left: 2px;
+        font-size: 0.6em;
+        opacity: 0.5;
+    }
+
+    .claude-clock-date {
+        margin-top: 2px;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+    }
+
+    .hope-ui-light #claude-clock { color: var(--cm-light-text); }
+    .hope-ui-light .claude-clock-date { color: var(--cm-light-subtext); }
+    .hope-ui-dark #claude-clock { color: var(--cm-dark-text); }
+    .hope-ui-dark .claude-clock-date { color: var(--cm-dark-subtext); }
+
+    @media screen and (max-width: 600px) {
+        #claude-clock {
+            top: calc(env(safe-area-inset-top) + 10px);
+        }
+
+        .claude-clock-time {
+            font-size: 20px;
+        }
+
+        .claude-clock-date {
+            font-size: 10px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #claude-clock {
+            animation: none;
+        }
+    }
+
+    /* 显示歌词时隐藏时钟 */
+    html.cl-lyric-on #claude-clock {
+        display: none;
+    }
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    /* 防止脚本重复执行 */
+    if (window.__claudeOpenListEnhancementV4) return;
+    window.__claudeOpenListEnhancementV4 = true;
+
+    const $q = function (selector, root) {
+        return (root || document).querySelector(selector);
+    };
+
+    const $qa = function (selector, root) {
+        return Array.from(
+            (root || document).querySelectorAll(selector)
+        );
+    };
+
+    const MIN_BOOT_MS = 500;
+
+    let bootDismissScheduled = false;
+    let inlineTimer = null;
+    let syncFrame = 0;
+    let keyboardInitialized = false;
+    let lyricPanelOpen = false;
+    let lyricOverlayInitialized = false;
+    let lyricsPending = false; /* 正在读取内嵌歌词，先别判定为纯音乐 */
+    let remoteAudio = null;
+
+    /* =========================
+     * 首屏加载页
+     * ========================= */
+    function dismissBootLoader() {
+        if (bootDismissScheduled) return;
+
+        const loader = $q('#claude-loader');
+
+        if (!loader) return;
+
+        bootDismissScheduled = true;
+
+        if (window.__clLoaderFallbackTimer) {
+            clearTimeout(window.__clLoaderFallbackTimer);
+            window.__clLoaderFallbackTimer = null;
+        }
+
+        const startedAt = Number(window.__clLoaderStart);
+        const elapsed = Number.isFinite(startedAt)
+            ? Date.now() - startedAt
+            : MIN_BOOT_MS;
+
+        const delay = Math.max(0, MIN_BOOT_MS - elapsed);
+
+        /*
+         * 等网页字体下完再揭开加载层，避免先看到系统字体、再一块块换成衬线字体
+         * （中文字体是分片下载的，没等的话会出现同一行有粗有细）。
+         * 最多多等 FONT_WAIT_MS，网慢也不会卡住。
+         */
+        const fontsReady = waitForFonts();
+        const minDelay = new Promise(function (resolve) {
+            window.setTimeout(resolve, delay);
+        });
+
+        Promise.all([fontsReady, minDelay]).then(function () {
+            const current = $q('#claude-loader');
+
+            if (!current) return;
+
+            current.classList.remove('is-active');
+
+            window.setTimeout(function () {
+                if (current.parentNode) {
+                    current.remove();
+                }
+            }, 400);
+        });
+    }
+
+    const FONT_WAIT_MS = 2500;
+
+    function waitForFonts() {
+        if (!document.fonts || !document.fonts.ready) {
+            return Promise.resolve();
+        }
+
+        const startedAt = Number(window.__clLoaderStart) || Date.now();
+        const left = Math.max(0, FONT_WAIT_MS - (Date.now() - startedAt));
+
+        /* 主动请求首屏会用到的字重，让浏览器马上开始下载对应分片 */
+        const sample = (document.body && document.body.innerText || '').slice(0, 400) || '文件媒体库';
+        const wanted = [
+            '500 16px "Noto Serif SC"',
+            '600 16px "Noto Serif SC"',
+            '400 16px "Source Serif 4"',
+            '400 16px "Inter"',
+            '500 16px "Inter"'
+        ];
+
+        const loads = wanted.map(function (font) {
+            try {
+                return document.fonts.load(font, sample).catch(function () {});
+            } catch (error) {
+                return Promise.resolve();
+            }
+        });
+
+        return Promise.race([
+            Promise.all(loads).then(function () {
+                return document.fonts.ready;
+            }),
+            new Promise(function (resolve) {
+                window.setTimeout(resolve, left);
+            })
+        ]);
+    }
+
+    /* =========================
+     * 文件夹局部加载层
+     * ========================= */
+    function setInlineLoader(active) {
+        const objBox = $q('.obj-box');
+
+        if (!objBox) return;
+
+        let inline = $q('#claude-inline-loader', objBox);
+
+        if (active) {
+            if (!inline) {
+                inline = document.createElement('div');
+                inline.id = 'claude-inline-loader';
+
+                inline.innerHTML =
+                    '<div class="cl-loader-box">' +
+                        '<div class="cl-loader-text">正在载入...</div>' +
+                        '<div class="cl-progress-track">' +
+                            '<div class="cl-progress-bar"></div>' +
+                        '</div>' +
+                    '</div>';
+
+                objBox.appendChild(inline);
+            }
+
+            if (!inline.classList.contains('is-active')) {
+                inline.classList.add('is-active');
+
+                clearTimeout(inlineTimer);
+
+                inlineTimer = window.setTimeout(function () {
+                    inline.classList.remove('is-active');
+                }, 2500);
+            }
+
+            return;
+        }
+
+        if (inline) {
+            clearTimeout(inlineTimer);
+            inline.classList.remove('is-active');
+        }
+    }
+
+    function hasFolderSpinner() {
+        return $qa(
+            '.obj-box .hope-spinner,' +
+            '.obj-box .hope-circular-progress,' +
+            'body .hope-spinner,' +
+            'body .hope-circular-progress'
+        ).some(function (element) {
+            const rect = element.getBoundingClientRect();
+
+            return rect.width >= 20 && rect.height >= 20;
+        });
+    }
+
+    /* =========================
+     * 首页欢迎区
+     * ========================= */
+    function getGreeting() {
+        const hour = new Date().getHours();
+
+        if (hour < 6) return '夜深了';
+        if (hour < 12) return '早上好';
+        if (hour < 18) return '下午好';
+
+        return '晚上好';
+    }
+
+    /* =========================
+     * 一言（hitokoto.cn）
+     * c=d 文学 / i 诗词 / k 哲学，想要别的类型改这里：
+     * a 动画 b 漫画 c 游戏 e 原创 f 网络 g 其他 h 影视 j 网易云 l 抖机灵
+     * ========================= */
+    const HITOKOTO_API = 'https://v1.hitokoto.cn/?c=d&c=i&c=k&max_length=30&encode=json';
+    const HITOKOTO_CACHE_KEY = 'cl-hitokoto';        /* 当前显示的那句 */
+    const HITOKOTO_QUEUE_KEY = 'cl-hitokoto-queue';  /* 预加载好的备用句子 */
+    const HITOKOTO_QUEUE_SIZE = 3;                   /* 备用几句，点得再快也够用 */
+
+    let hitokotoQueue = [];
+    let hitokotoFetching = false;
+    let hitokotoWaiting = false;   /* 队列空时被点了，等下一句到了马上显示 */
+    let hitokotoShowToken = 0;
+    let hitokotoCurrentId = null;
+
+    function readStore(key, fallback) {
+        try {
+            const value = JSON.parse(sessionStorage.getItem(key) || 'null');
+            return value == null ? fallback : value;
+        } catch (error) {
+            return fallback;
+        }
+    }
+
+    function writeStore(key, value) {
+        try {
+            sessionStorage.setItem(key, JSON.stringify(value));
+        } catch (error) {
+            /* 忽略（隐私模式等） */
+        }
+    }
+
+    hitokotoQueue = readStore(HITOKOTO_QUEUE_KEY, []).filter(function (item) {
+        return item && item.hitokoto;
+    });
+
+    function showHitokoto(data) {
+        const box = $q('#claude-hero .claude-quote');
+
+        if (!box || !data || !data.hitokoto) return;
+
+        const text = $q('.claude-quote-text', box);
+        const from = $q('.claude-quote-from', box);
+        const who = data.from_who || '';
+        const work = data.from || '';
+        const source = who && work && who !== work
+            ? who + '《' + work + '》'
+            : (who || (work ? '《' + work + '》' : ''));
+
+        /* 连点时只让最后一次生效，避免淡入淡出互相打架 */
+        const token = ++hitokotoShowToken;
+        const wasReady = box.classList.contains('is-ready');
+
+        hitokotoCurrentId = data.uuid || data.id || data.hitokoto;
+        writeStore(HITOKOTO_CACHE_KEY, data);
+
+        box.classList.remove('is-loading');
+        box.classList.add('is-fading');
+
+        window.setTimeout(function () {
+            if (token !== hitokotoShowToken) return;
+
+            text.textContent = data.hitokoto;
+            from.textContent = source;
+            box.classList.add('is-ready');
+            box.classList.remove('is-fading');
+        }, wasReady ? 160 : 0);
+    }
+
+    function fetchHitokoto() {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(function () {
+            controller.abort();
+        }, 5000);
+
+        /* 接口走 CDN 缓存，同一个地址会一直返回同一句，所以加随机参数 */
+        return fetch(HITOKOTO_API + '&_=' + Date.now() + Math.random().toString(36).slice(2, 6), {
+            signal: controller.signal,
+            cache: 'no-store'
+        })
+            .then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .finally(function () {
+                clearTimeout(timeout);
+            });
+    }
+
+    function isDuplicate(data) {
+        const id = data.uuid || data.id || data.hitokoto;
+
+        return id === hitokotoCurrentId || hitokotoQueue.some(function (item) {
+            return (item.uuid || item.id || item.hitokoto) === id;
+        });
+    }
+
+    /* 后台把备用队列补满；一次只发一个请求，对接口友好 */
+    function refillHitokoto(failures) {
+        failures = failures || 0;
+
+        if (hitokotoFetching) return;
+        if (!hitokotoWaiting && hitokotoQueue.length >= HITOKOTO_QUEUE_SIZE) return;
+        if (failures >= 3) {
+            hitokotoWaiting = false;
+            const box = $q('#claude-hero .claude-quote');
+            if (box) box.classList.remove('is-loading');
+            return;
+        }
+
+        hitokotoFetching = true;
+
+        fetchHitokoto()
+            .then(function (data) {
+                hitokotoFetching = false;
+
+                if (!data || !data.hitokoto) throw new Error('empty');
+
+                if (hitokotoWaiting) {
+                    hitokotoWaiting = false;
+                    showHitokoto(data);
+                } else if (!isDuplicate(data)) {
+                    hitokotoQueue.push(data);
+                    writeStore(HITOKOTO_QUEUE_KEY, hitokotoQueue);
+                }
+
+                refillHitokoto(0);
+            })
+            .catch(function () {
+                hitokotoFetching = false;
+
+                /* 失败后稍等再试，最多连续 3 次 */
+                window.setTimeout(function () {
+                    refillHitokoto(failures + 1);
+                }, 1200);
+            });
+    }
+
+    function nextHitokoto() {
+        const next = hitokotoQueue.shift();
+
+        writeStore(HITOKOTO_QUEUE_KEY, hitokotoQueue);
+
+        if (next) {
+            showHitokoto(next);   /* 队列里有，立刻换，不等网络 */
+        } else {
+            hitokotoWaiting = true;
+            const box = $q('#claude-hero .claude-quote');
+            if (box) box.classList.add('is-loading');
+        }
+
+        refillHitokoto(0);
+    }
+
+    function loadHitokoto(force) {
+        if (force) {
+            nextHitokoto();
+            return;
+        }
+
+        /* 首次进入或切回首页：同一次浏览保持同一句，点击才换 */
+        const cached = readStore(HITOKOTO_CACHE_KEY, null);
+
+        if (cached && cached.hitokoto) {
+            showHitokoto(cached);
+            refillHitokoto(0);
+        } else {
+            nextHitokoto();
+        }
+    }
+
+    /* =========================
+     * IP + 天气卡片
+     * 定位：先用网易国内接口（中文、带坐标），失败再用 ipinfo.io；英文地名翻成中文（国家用浏览器自带 Intl，国内省份查表，城市查 Open-Meteo 地名库）；天气：Open-Meteo。都免 Key、支持跨域。
+     * 不做缓存，每次进首页实时查询（用户常开关代理）。
+     * ========================= */
+    try { sessionStorage.removeItem('cl-ipcard'); } catch (e) {}
+    let ipCardLoading = false;
+
+    const WEATHER_CODES = {
+        0: ['晴', 'fa-sun'],
+        1: ['晴间多云', 'fa-cloud-sun'],
+        2: ['多云', 'fa-cloud-sun'],
+        3: ['阴', 'fa-cloud'],
+        45: ['雾', 'fa-smog'],
+        48: ['雾凇', 'fa-smog'],
+        51: ['毛毛雨', 'fa-cloud-rain'],
+        53: ['毛毛雨', 'fa-cloud-rain'],
+        55: ['毛毛雨', 'fa-cloud-rain'],
+        56: ['冻毛毛雨', 'fa-cloud-rain'],
+        57: ['冻毛毛雨', 'fa-cloud-rain'],
+        61: ['小雨', 'fa-cloud-rain'],
+        63: ['中雨', 'fa-cloud-rain'],
+        65: ['大雨', 'fa-cloud-showers-heavy'],
+        66: ['冻雨', 'fa-cloud-rain'],
+        67: ['冻雨', 'fa-cloud-showers-heavy'],
+        71: ['小雪', 'fa-snowflake'],
+        73: ['中雪', 'fa-snowflake'],
+        75: ['大雪', 'fa-snowflake'],
+        77: ['雪粒', 'fa-snowflake'],
+        80: ['阵雨', 'fa-cloud-sun-rain'],
+        81: ['阵雨', 'fa-cloud-showers-heavy'],
+        82: ['强阵雨', 'fa-cloud-showers-heavy'],
+        85: ['阵雪', 'fa-snowflake'],
+        86: ['强阵雪', 'fa-snowflake'],
+        95: ['雷阵雨', 'fa-cloud-bolt'],
+        96: ['雷阵雨伴冰雹', 'fa-cloud-bolt'],
+        99: ['雷阵雨伴冰雹', 'fa-cloud-bolt']
+    };
+
+    function fetchJson(url) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(function () {
+            controller.abort();
+        }, 6000);
+
+        return fetch(url, { signal: controller.signal, cache: 'no-store' })
+            .then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .finally(function () {
+                clearTimeout(timeout);
+            });
+    }
+
+    function withTimeout(promise, ms) {
+        return Promise.race([
+            promise,
+            new Promise(function (resolve, reject) {
+                window.setTimeout(function () {
+                    reject(new Error('timeout'));
+                }, ms);
+            })
+        ]);
+    }
+
+    function lookupIpinfo() {
+        /* ipinfo.io：国内接口失败时的备用。头部脚本已在页面一开始发出请求，这里接过来用（15 秒内、只用一次） */
+        const url = 'https://ipinfo.io/json?_=' + Date.now();
+        const early = window.__clIpEarly;
+        let promise;
+
+        if (early && early.ipinfo && Date.now() - early.t < 15000) {
+            promise = early.ipinfo.then(function (data) {
+                return data || fetchJson(url);
+            });
+            early.ipinfo = null;
+        } else {
+            promise = fetchJson(url);
+        }
+
+        return promise.then(function (data) {
+            if (!data || !data.ip) throw new Error('ipinfo failed');
+
+            const loc = String(data.loc || '').split(',');
+
+            return {
+                ip: data.ip,
+                countryCode: String(data.country || '').toUpperCase(),
+                region: data.region || '',
+                city: data.city || '',
+                org: data.org || '',
+                lat: Number(loc[0]),
+                lon: Number(loc[1])
+            };
+        });
+    }
+
+    /* ---------- 英文 → 中文 ---------- */
+
+    const CN_PROVINCES_EN = {
+        'beijing': '北京', 'tianjin': '天津', 'shanghai': '上海', 'chongqing': '重庆',
+        'hebei': '河北', 'shanxi': '山西', 'shaanxi': '陕西', 'liaoning': '辽宁', 'jilin': '吉林',
+        'heilongjiang': '黑龙江', 'jiangsu': '江苏', 'zhejiang': '浙江', 'anhui': '安徽',
+        'fujian': '福建', 'jiangxi': '江西', 'shandong': '山东', 'henan': '河南', 'hubei': '湖北',
+        'hunan': '湖南', 'guangdong': '广东', 'hainan': '海南', 'sichuan': '四川', 'guizhou': '贵州',
+        'yunnan': '云南', 'gansu': '甘肃', 'qinghai': '青海', 'inner mongolia': '内蒙古',
+        'guangxi': '广西', 'tibet': '西藏', 'xizang': '西藏', 'ningxia': '宁夏', 'xinjiang': '新疆',
+        'hong kong': '香港', 'macao': '澳门', 'macau': '澳门', 'taiwan': '台湾'
+    };
+
+    const ISP_ZH = [
+        [/chinanet|china telecom/i, '中国电信'],
+        [/china unicom|china169|cncgroup/i, '中国联通'],
+        [/china mobile|cmnet/i, '中国移动'],
+        [/cernet/i, '中国教育网'],
+        [/alibaba|aliyun/i, '阿里云'],
+        [/tencent/i, '腾讯云'],
+        [/huawei/i, '华为云'],
+        [/baidu/i, '百度'],
+        [/amazon/i, '亚马逊 AWS'],
+        [/google/i, '谷歌'],
+        [/microsoft/i, '微软'],
+        [/cloudflare/i, 'Cloudflare'],
+        [/oracle/i, '甲骨文']
+    ];
+
+    let regionNames = null;
+
+    function countryZh(code) {
+        if (!code) return '';
+        try {
+            regionNames = regionNames || new Intl.DisplayNames(['zh-CN'], { type: 'region' });
+            return regionNames.of(code) || code;
+        } catch (err) {
+            return code;
+        }
+    }
+
+    function cnProvinceZh(region) {
+        const key = String(region || '').toLowerCase().replace(/\s+(province|municipality|autonomous region|special administrative region|sar)$/, '').trim();
+        if (CN_PROVINCES_EN[key]) return CN_PROVINCES_EN[key];
+
+        const hit = Object.keys(CN_PROVINCES_EN).find(function (name) {
+            return key.indexOf(name) === 0;
+        });
+
+        return hit ? CN_PROVINCES_EN[hit] : region;
+    }
+
+    function ispZh(org) {
+        const name = String(org || '').replace(/^AS\d+\s+/, '');
+        const hit = ISP_ZH.find(function (pair) {
+            return pair[0].test(name);
+        });
+
+        return hit ? hit[1] : name.replace(/,?\s*(Inc\.?|LLC|Ltd\.?|Co\.,?|Corporation|Limited)\b\.?/gi, '').trim();
+    }
+
+    /* 地名库偶尔给繁体，常见字转简体 */
+    const TRAD_TO_SIMP = {
+        '倫': '伦', '東': '东', '蘭': '兰', '聖': '圣', '魯': '鲁', '爾': '尔', '薩': '萨', '維': '维',
+        '亞': '亚', '灣': '湾', '縣': '县', '華': '华', '蘇': '苏', '紐': '纽', '約': '约', '維': '维',
+        '爾': '尔', '馬': '马', '島': '岛', '區': '区', '國': '国', '黎': '黎', '羅': '罗', '斯': '斯',
+        '頓': '顿', '達': '达', '廣': '广', '濱': '滨', '鹽': '盐', '橫': '横', '濟': '济', '龍': '龙',
+        '鳳': '凤', '門': '门', '陽': '阳', '關': '关', '漢': '汉', '寧': '宁', '韓': '韩', '鄉': '乡',
+        '費': '费', '城': '城', '戶': '户', '劍': '剑', '橋': '桥', '寶': '宝', '貝': '贝', '爾': '尔'
+    };
+
+    function toSimplified(text) {
+        return String(text || '').replace(/[\u4e00-\u9fff]/g, function (ch) {
+            return TRAD_TO_SIMP[ch] || ch;
+        });
+    }
+
+    const hasCjk = function (text) {
+        return /[\u4e00-\u9fff]/.test(String(text || ''));
+    };
+
+    /* 城市（外国还有州/省）用 Open-Meteo 地名库翻译：按英文名搜，取离 IP 坐标最近的那个中文名 */
+    function translatePlace(info) {
+        if (!info.city || !info.countryCode) return Promise.reject(new Error('nothing to translate'));
+
+        return fetchJson(
+            'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(info.city) +
+            '&count=10&language=zh&format=json&countryCode=' + info.countryCode
+        ).then(function (data) {
+            const list = (data && data.results) || [];
+            let best = null;
+            let bestDist = Infinity;
+
+            list.forEach(function (item) {
+                const d = Number.isFinite(info.lat)
+                    ? Math.hypot(item.latitude - info.lat, (item.longitude - info.lon) * Math.cos(info.lat * Math.PI / 180))
+                    : 0;
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = item;
+                }
+            });
+
+            /* 0.6° ≈ 60 公里，太远就当没找到 */
+            if (!best || bestDist > 0.6) throw new Error('no match');
+
+            return {
+                city: hasCjk(best.name) ? toSimplified(best.name) : '',
+                region: hasCjk(best.admin1) ? toSimplified(best.admin1) : ''
+            };
+        });
+    }
+
+    const CN_MUNICIPALITIES = ['北京', '上海', '天津', '重庆'];
+    const CN_SPECIAL_REGIONS = {
+        '内蒙古': '内蒙古自治区',
+        '广西': '广西壮族自治区',
+        '西藏': '西藏自治区',
+        '宁夏': '宁夏回族自治区',
+        '新疆': '新疆维吾尔自治区',
+        '香港': '香港特别行政区',
+        '澳门': '澳门特别行政区',
+        '台湾': '台湾省'
+    };
+
+    function formatCnRegion(region) {
+        const name = String(region || '').trim();
+
+        if (!name) return '';
+        if (/(省|市|自治区|特别行政区)$/.test(name)) return name;
+        if (CN_MUNICIPALITIES.indexOf(name) >= 0) return name + '市';
+        if (CN_SPECIAL_REGIONS[name]) return CN_SPECIAL_REGIONS[name];
+
+        return name + '省';
+    }
+
+    function formatCnCity(city) {
+        const name = String(city || '').trim();
+
+        if (!name) return '';
+        if (!/[\u4e00-\u9fff]/.test(name)) return name;
+        if (/(市|自治州|盟|地区|县|区)$/.test(name)) return name;
+
+        return name + '市';
+    }
+
+    function buildInfo(raw, zh) {
+        const isChina = raw.countryCode === 'CN';
+        const info = {
+            ip: raw.ip,
+            isp: ispZh(raw.org),
+            lat: raw.lat,
+            lon: raw.lon
+        };
+
+        if (isChina) {
+            const province = cnProvinceZh(raw.region);
+            info.country = '';
+            info.region = formatCnRegion(province);
+            info.city = CN_MUNICIPALITIES.indexOf(province) >= 0
+                ? ''
+                : formatCnCity((zh && zh.city) || raw.city);
+        } else {
+            info.country = countryZh(raw.countryCode);
+            info.region = (zh && zh.region) || raw.region;
+            info.city = (zh && zh.city) || raw.city;
+        }
+
+        return info;
+    }
+
+    /* ---------- 国内优先：网易 IP 接口（JSONP，中文地名，带坐标） ---------- */
+
+    function jsonpOnce(url, ms) {
+        if (typeof window.__clJsonp === 'function') return window.__clJsonp(url, ms);
+
+        return new Promise(function (resolve) {
+            const name = '__clJsonp' + Date.now() + Math.floor(Math.random() * 1e6);
+            const script = document.createElement('script');
+            const done = function (data) {
+                clearTimeout(timer);
+                try { delete window[name]; } catch (e) { window[name] = undefined; }
+                script.remove();
+                resolve(data || null);
+            };
+            const timer = window.setTimeout(function () { done(null); }, ms);
+
+            window[name] = done;
+            script.onerror = function () { done(null); };
+            script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + name + '&_=' + Date.now();
+            document.head.appendChild(script);
+        });
+    }
+
+    const CN_OPERATORS = { '电信': '中国电信', '联通': '中国联通', '移动': '中国移动', '广电': '中国广电', '教育网': '中国教育网' };
+
+    /* 运营商统一成全称：联通 / 联通宽带 / 中国联通 → 中国联通 */
+    function cnIspName(text) {
+        const name = String(text || '').trim();
+        const key = Object.keys(CN_OPERATORS).find(function (k) {
+            return name.indexOf(k) >= 0;
+        });
+
+        return key ? CN_OPERATORS[key] : '';
+    }
+
+    function lookupDomestic() {
+        const early = window.__clIpEarly;
+        let promise;
+
+        if (early && early.cn && Date.now() - early.t < 15000) {
+            promise = early.cn.then(function (data) {
+                return data || jsonpOnce('https://ipservice.ws.126.net/locate/api/getLocByIp', 4000);
+            });
+            early.cn = null;
+        } else {
+            promise = jsonpOnce('https://ipservice.ws.126.net/locate/api/getLocByIp', 4000);
+        }
+
+        return promise.then(function (data) {
+            const r = data && data.result;
+
+            if (!r || !r.ip) throw new Error('domestic ip failed');
+
+            const code = String(r.countrySymbol || '').toUpperCase();
+            const isChina = code === 'CN' || r.country === '中国';
+            const operator = String(r.operator || '').trim();
+            const lat = parseFloat(r.areaLat);
+            const lon = parseFloat(r.areaLng);
+            const info = {
+                ip: r.ip,
+                isp: cnIspName(operator) || cnIspName(r.company) || operator || String(r.company || '').trim(),
+                lat: lat,
+                lon: lon
+            };
+
+            if (isChina) {
+                const province = String(r.province || '').replace(/(省|市|自治区|特别行政区)$/, '');
+                info.country = '';
+                info.region = formatCnRegion(province);
+                info.city = CN_MUNICIPALITIES.indexOf(province) >= 0 ? '' : formatCnCity(r.city);
+            } else {
+                info.country = r.country || countryZh(code);
+                info.region = r.province || '';
+                info.city = r.city || '';
+            }
+
+            info.weatherPromise = lookupWeather(lat, lon);
+            return info;
+        });
+    }
+
+    /* 先查国内接口（开代理也大多走直连，显示真实 IP）；失败再用 ipinfo */
+    function lookupIp() {
+        return lookupDomestic().catch(function (err) {
+            console.warn('[OpenList IP] 国内接口失败，改用 ipinfo：', err);
+            return lookupIpinfoFull();
+        });
+    }
+
+    /* ipinfo 一次拿到 IP/位置/坐标/运营商；翻译和天气并行跑 */
+    function lookupIpinfoFull() {
+        return lookupIpinfo().then(function (raw) {
+            const weatherPromise = lookupWeather(raw.lat, raw.lon);
+            /* 翻译最多等 1.5 秒，超时就先用英文城市名 */
+            const zhPromise = withTimeout(translatePlace(raw), 1500).catch(function () {
+                return null;
+            });
+
+            return zhPromise.then(function (zh) {
+                const info = buildInfo(raw, zh);
+                info.weatherPromise = weatherPromise;
+                return info;
+            });
+        });
+    }
+
+    function lookupWeather(lat, lon) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+            return Promise.resolve(null);
+        }
+
+        return fetchJson(
+            'https://api.open-meteo.com/v1/forecast' +
+            '?latitude=' + lat.toFixed(3) +
+            '&longitude=' + lon.toFixed(3) +
+            '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
+            '&daily=temperature_2m_max,temperature_2m_min' +
+            '&timezone=auto&forecast_days=1'
+        )
+            .then(function (data) {
+                const now = data.current || {};
+                const daily = data.daily || {};
+
+                return {
+                    temp: now.temperature_2m,
+                    feels: now.apparent_temperature,
+                    humidity: now.relative_humidity_2m,
+                    code: now.weather_code,
+                    isDay: now.is_day !== 0,
+                    max: daily.temperature_2m_max && daily.temperature_2m_max[0],
+                    min: daily.temperature_2m_min && daily.temperature_2m_min[0]
+                };
+            })
+            .catch(function () {
+                return null;
+            });
+    }
+
+    function round(value) {
+        return Number.isFinite(Number(value)) ? Math.round(Number(value)) : '–';
+    }
+
+    function escapeHtml(text) {
+        return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+    }
+
+    function renderIpCard(info) {
+        const card = $q('#claude-hero .claude-ipcard');
+
+        if (!card || !info || !info.ip) return;
+
+        /* 地名去重：直辖市常见“北京 北京” */
+        const placeParts = [];
+
+        [info.country, info.region, info.city].forEach(function (part) {
+            if (part && placeParts.indexOf(part) < 0 && !placeParts.some(function (p) {
+                return p.indexOf(part) === 0 || part.indexOf(p) === 0;
+            })) {
+                placeParts.push(part);
+            }
+        });
+
+        const place = placeParts.join(' ') || '未知位置';
+        const weather = info.weather;
+        let weatherHtml = '';
+
+        if (weather) {
+            const meta = WEATHER_CODES[weather.code] || ['—', 'fa-temperature-half'];
+            let icon = meta[1];
+
+            if (!weather.isDay) {
+                if (icon === 'fa-sun') icon = 'fa-moon';
+                if (icon === 'fa-cloud-sun') icon = 'fa-cloud-moon';
+            }
+
+            weatherHtml =
+                '<div class="claude-ipcard-weather">' +
+                    '<span class="claude-ipcard-icon" aria-hidden="true"><i class="fa-solid ' + icon + '"></i></span>' +
+                    '<div>' +
+                        '<div class="claude-ipcard-temp">' + round(weather.temp) + '°</div>' +
+                        '<div class="claude-ipcard-desc">' +
+                            escapeHtml(meta[0]) + ' · ' + round(weather.min) + '° / ' + round(weather.max) + '°' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        card.innerHTML =
+            weatherHtml +
+            '<div style="min-width:0">' +
+                '<div class="claude-ipcard-place">' +
+                    '<i class="fa-solid fa-location-dot" aria-hidden="true"></i>' +
+                    '<span>' + escapeHtml(place) + '</span>' +
+                '</div>' +
+                '<div class="claude-ipcard-meta">' +
+                    '<button type="button" class="claude-ipcard-ip" title="点击复制">' + escapeHtml(info.ip) + '</button>' +
+                    (info.isp ? ' · ' + escapeHtml(info.isp) : '') +
+                '</div>' +
+                (weather
+                    ? '<div class="claude-ipcard-meta">体感 ' + round(weather.feels) + '° · 湿度 ' + round(weather.humidity) + '%</div>'
+                    : '') +
+            '</div>';
+
+        if (!weather) {
+            card.style.gridTemplateColumns = '1fr';
+        } else {
+            card.style.gridTemplateColumns = '';
+        }
+
+        const ipButton = $q('.claude-ipcard-ip', card);
+
+        ipButton.addEventListener('click', function () {
+            const original = info.ip;
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(original).then(function () {
+                    ipButton.textContent = '已复制';
+                    window.setTimeout(function () {
+                        ipButton.textContent = original;
+                    }, 1200);
+                }).catch(function () {});
+            }
+        });
+
+        card.hidden = false;
+
+        window.requestAnimationFrame(function () {
+            card.classList.add('is-ready');
+        });
+    }
+
+    function loadIpCard() {
+        /* 不缓存：每次进首页都重新查，开关代理后 IP/位置会立刻跟着变 */
+        if (ipCardLoading) return;
+
+        ipCardLoading = true;
+
+        lookupIp()
+            .then(function (info) {
+                /* 天气最多再等 1 秒；没回来先显示 IP 和位置，天气到了再补上 */
+                return withTimeout(info.weatherPromise, 1000).then(function (weather) {
+                    info.weather = weather;
+                    renderIpCard(info);
+                }, function () {
+                    renderIpCard(info);
+                    info.weatherPromise.then(function (weather) {
+                        if (weather) {
+                            info.weather = weather;
+                            renderIpCard(info);
+                        }
+                    });
+                });
+            })
+            .catch(function () {
+                /* 定位失败就不显示卡片（比如被广告拦截插件拦了） */
+            })
+            .finally(function () {
+                ipCardLoading = false;
+            });
+    }
+
+    function syncHeroVisibility() {
+        const isHome =
+            location.pathname === '/' ||
+            location.pathname === '';
+
+        const objBox = $q('.obj-box');
+        const hero = $q('#claude-hero');
+
+        /* 与「自定义头部」的 cl-home 保持同步（站内跳转时更新） */
+        document.documentElement.classList.toggle('cl-home', isHome);
+
+        if (!isHome) {
+            if (hero) {
+                hero.style.display = 'none';
+            }
+
+            return;
+        }
+
+        if (!objBox) return;
+
+        if (!hero) {
+            const newHero = document.createElement('div');
+
+            newHero.id = 'claude-hero';
+
+            newHero.innerHTML =
+                '<div class="claude-hero-main">' +
+                    '<div class="claude-hero-badge">' +
+                        '<i class="fa-solid fa-wand-magic-sparkles"></i> 个人云盘空间' +
+                    '</div>' +
+                    '<h1 class="claude-hero-title">' +
+                        getGreeting() +
+                        ', He-TW' +
+                    '</h1>' +
+                    '<p class="claude-hero-sub">' +
+                        '轻盈、克制、随时取用的个人文件与媒体库' +
+                    '</p>' +
+                    '<div class="claude-hero-chips">' +
+                        '<a class="claude-chip" href="/CMCC-音乐盘">' +
+                            '<i class="fa-solid fa-music"></i> 音乐云盘' +
+                        '</a>' +
+                        '<a class="claude-chip" href="/CMCC-文件盘">' +
+                            '<i class="fa-regular fa-folder-open"></i> 文件云盘' +
+                        '</a>' +
+                    '</div>' +
+                    '<div class="claude-ipcard" hidden aria-live="polite"></div>' +
+                '</div>' +
+                '<figure class="claude-quote" role="button" tabindex="0" title="点击换一句" aria-label="一言，点击换一句">' +
+                    '<blockquote class="claude-quote-text"></blockquote>' +
+                    '<figcaption class="claude-quote-from"></figcaption>' +
+                '</figure>';
+
+            objBox.parentNode.insertBefore(newHero, objBox);
+
+            const quote = $q('.claude-quote', newHero);
+
+            quote.addEventListener('click', function () {
+                loadHitokoto(true);
+            });
+
+            quote.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    loadHitokoto(true);
+                }
+            });
+
+            loadHitokoto(false);
+            loadIpCard();
+        } else {
+            hero.style.display = '';
+
+            /* 回到首页时刷新问候语，避免停留太久后还显示“早上好” */
+            const title = $q('.claude-hero-title', hero);
+            const text = getGreeting() + ', He-TW';
+
+            if (title && title.textContent !== text) {
+                title.textContent = text;
+            }
+        }
+    }
+
+    /* =========================
+     * OpenList 路由变化检测
+     * ========================= */
+    function patchHistory() {
+        if (window.__claudeHistoryPatched) return;
+
+        window.__claudeHistoryPatched = true;
+
+        const rawPushState = history.pushState;
+        const rawReplaceState = history.replaceState;
+
+        function notifyRouteChange() {
+            window.dispatchEvent(new Event('claude-route-change'));
+        }
+
+        history.pushState = function () {
+            const result = rawPushState.apply(this, arguments);
+            notifyRouteChange();
+            return result;
+        };
+
+        history.replaceState = function () {
+            const result = rawReplaceState.apply(this, arguments);
+            notifyRouteChange();
+            return result;
+        };
+    }
+
+    /* =========================
+     * 音乐控制
+     * ========================= */
+    function musicMove(type) {
+        /*
+         * type 1：上一曲
+         * type 2：播放 / 暂停
+         * type 3：下一曲
+         */
+        if (type === 2) {
+            togglePlayback();
+            return;
+        }
+
+        const list = $qa('.aplayer-list li');
+
+        if (!list.length) return;
+
+        let currentIndex = list.findIndex(function (item) {
+            return item.classList.contains('aplayer-list-light');
+        });
+
+        if (currentIndex < 0) {
+            currentIndex = 0;
+        }
+
+        let nextIndex = type === 1
+            ? currentIndex - 1
+            : currentIndex + 1;
+
+        if (nextIndex < 0) {
+            nextIndex = list.length - 1;
+        }
+
+        if (nextIndex >= list.length) {
+            nextIndex = 0;
+        }
+
+        list[nextIndex].click();
+    }
+
+    window.musicMove = musicMove;
+
+    function getPlayerAudio() {
+        /*
+         * APlayer 用 document.createElement('audio') 创建音频，
+         * 但不会把它插入页面，所以 querySelector 找不到。
+         * 这里使用 patchAudioSource 在设置 src 时记录下来的实例。
+         */
+        return currentAudio || $q('.aplayer audio');
+    }
+
+    function togglePlayback() {
+        /*
+         * 点击 APlayer 封面上的播放键，由 APlayer 自己切换，
+         * 这样它内部的状态和界面也会同步更新。
+         */
+        const cover = $q('.aplayer-pic');
+
+        if (cover) {
+            cover.click();
+        } else {
+            const audio = getPlayerAudio();
+
+            if (!audio) return;
+
+            if (audio.paused) {
+                audio.play().catch(function () {});
+            } else {
+                audio.pause();
+            }
+        }
+
+        window.setTimeout(syncRemotePlayButton, 100);
+    }
+
+    function setRemotePlayButton(playing) {
+        const button = $q('.music-remote [data-music-action="toggle"]');
+
+        if (!button) return;
+
+        const icon = $q('i', button);
+        const paused = !playing;
+
+        button.dataset.state = paused ? 'paused' : 'playing';
+        button.title = paused ? '播放' : '暂停';
+        button.setAttribute('aria-label', paused ? '播放' : '暂停');
+
+        if (icon) {
+            icon.className = 'fa-solid ' + (paused ? 'fa-play' : 'fa-pause');
+            icon.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    function syncRemotePlayButton() {
+        const audio = getPlayerAudio();
+
+        if (!audio) return;
+
+        setRemotePlayButton(!audio.paused);
+    }
+
+    function bindRemoteAudioState() {
+        const audio = getPlayerAudio();
+
+        if (!audio) return;
+
+        if (remoteAudio !== audio) {
+            remoteAudio = audio;
+
+            [
+                'play',
+                'playing',
+                'pause',
+                'ended',
+                'emptied',
+                'loadstart',
+                'canplay'
+            ].forEach(function (eventName) {
+                audio.addEventListener(eventName, syncRemotePlayButton);
+            });
+        }
+
+        syncRemotePlayButton();
+    }
+
+    function ensureFooterRemoteControls(stack) {
+        if (!stack || !$q('.aplayer')) return;
+
+        /* 兼容旧版内容，避免旧按钮继续叠在播放器上 */
+        $qa('.music-control').forEach(function (element) {
+            element.remove();
+        });
+
+        let remote = $q('.music-remote', stack);
+
+        if (!remote) {
+            remote = document.createElement('span');
+            remote.className = 'music-remote';
+            remote.setAttribute('aria-label', '音乐播放控制');
+
+            const buttons = [
+                {
+                    action: 1,
+                    label: '上一曲',
+                    icon: 'fa-backward-step'
+                },
+                {
+                    action: 2,
+                    label: '播放',
+                    icon: 'fa-play'
+                },
+                {
+                    action: 3,
+                    label: '下一曲',
+                    icon: 'fa-forward-step'
+                }
+            ];
+
+            buttons.forEach(function (item) {
+                const button = document.createElement('button');
+
+                button.type = 'button';
+                button.dataset.musicAction = item.action === 2
+                    ? 'toggle'
+                    : item.action === 1
+                        ? 'previous'
+                        : 'next';
+                button.title = item.label;
+                button.setAttribute('aria-label', item.label);
+
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid ' + item.icon;
+                icon.setAttribute('aria-hidden', 'true');
+                button.appendChild(icon);
+
+                button.addEventListener('click', function () {
+                    musicMove(item.action);
+                    window.setTimeout(syncRemotePlayButton, 80);
+                });
+
+                remote.appendChild(button);
+            });
+
+            stack.appendChild(remote);
+        }
+
+        bindRemoteAudioState();
+    }
+
+    function toggleMusicPlus() {
+        /*
+         * 音乐加强只负责显示右上角歌词和快捷控制。
+         * 播放控制按钮统一放在 Footer 遥控栏。
+         */
+        ensureFooterRemoteControls($q('.footer .hope-stack'));
+
+        const enabled = document.body.classList.toggle('music-plus');
+        const button = $q('.music-plus-toggle');
+
+        if (!enabled) {
+            closeLyricPanel();
+        }
+
+        renderLyricOverlay();
+
+        if (button) {
+            button.setAttribute('aria-pressed', String(enabled));
+        }
+    }
+
+    function closeLyricPanel() {
+        lyricPanelOpen = false;
+
+        const overlay = $q('#claude-lyric-overlay');
+        const panel = $q('.claude-lyric-panel', overlay);
+
+        if (overlay && overlay.classList.contains('is-open')) {
+            overlay.classList.remove('is-open');
+        }
+
+        if (panel && !panel.hidden) {
+            panel.hidden = true;
+        }
+
+        const current = $q('.claude-lyric-current', overlay);
+
+        if (current && current.getAttribute('aria-expanded') !== 'false') {
+            current.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function toggleLyricPanel() {
+        const overlay = $q('#claude-lyric-overlay');
+        const panel = $q('.claude-lyric-panel', overlay);
+        const current = $q('.claude-lyric-current', overlay);
+
+        if (!overlay || !panel || !current || !currentEmbedded?.lyrics.length) {
+            return;
+        }
+
+        lyricPanelOpen = !lyricPanelOpen;
+        overlay.classList.toggle('is-open', lyricPanelOpen);
+        panel.hidden = !lyricPanelOpen;
+        current.setAttribute('aria-expanded', String(lyricPanelOpen));
+
+        if (lyricPanelOpen) {
+            const selected = $q('.claude-lyric-line.is-current', panel);
+
+            if (selected) {
+                window.requestAnimationFrame(function () {
+                    selected.scrollIntoView({ block: 'center' });
+                });
+            }
+        }
+    }
+
+    function formatLyricTime(seconds) {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0));
+        const minutes = Math.floor(total / 60);
+        const remainder = String(total % 60).padStart(2, '0');
+
+        return String(minutes).padStart(2, '0') + ':' + remainder;
+    }
+
+    function seekToLyric(index) {
+        if (!currentAudio || !currentEmbedded?.lyrics[index]) return;
+
+        currentAudio.currentTime = currentEmbedded.lyrics[index].time;
+        updateEmbeddedLyric(currentAudio.currentTime);
+        closeLyricPanel();
+    }
+
+    function ensureLyricOverlay() {
+        let overlay = $q('#claude-lyric-overlay');
+
+        if (overlay) return overlay;
+
+        overlay = document.createElement('div');
+        overlay.id = 'claude-lyric-overlay';
+        overlay.setAttribute('aria-label', '歌词');
+        overlay.innerHTML =
+            '<button type="button" class="claude-lyric-current" ' +
+                'aria-expanded="false" aria-controls="claude-lyric-panel">' +
+                '<span class="claude-lyric-current-text">暂无歌词</span>' +
+            '</button>' +
+            '<div id="claude-lyric-panel" class="claude-lyric-panel" ' +
+                'role="listbox" hidden></div>';
+
+        document.body.appendChild(overlay);
+
+        const current = $q('.claude-lyric-current', overlay);
+        const panel = $q('.claude-lyric-panel', overlay);
+
+        current.addEventListener('click', function (event) {
+            event.stopPropagation();
+            toggleLyricPanel();
+        });
+
+        panel.addEventListener('click', function (event) {
+            const line = event.target.closest('.claude-lyric-line');
+
+            if (!line) return;
+
+            event.stopPropagation();
+            seekToLyric(Number(line.dataset.index));
+        });
+
+        document.addEventListener('click', function (event) {
+            if (lyricPanelOpen && !overlay.contains(event.target)) {
+                closeLyricPanel();
+            }
+        });
+
+        lyricOverlayInitialized = true;
+        return overlay;
+    }
+
+    /* 歌词显示时隐藏顶部时钟（两者都在顶部，避免重叠） */
+    function syncLyricClock() {
+        const overlay = $q('#claude-lyric-overlay');
+        const on = Boolean(
+            overlay &&
+            overlay.classList.contains('has-lyrics') &&
+            document.body.classList.contains('music-plus')
+        );
+
+        if (document.documentElement.classList.contains('cl-lyric-on') !== on) {
+            document.documentElement.classList.toggle('cl-lyric-on', on);
+        }
+    }
+
+    function renderLyricOverlay() {
+        renderLyricOverlayInner();
+        syncLyricClock();
+    }
+
+    function renderLyricOverlayInner() {
+        if (!document.body) return;
+
+        const overlay = ensureLyricOverlay();
+        const currentText = $q('.claude-lyric-current-text', overlay);
+        const panel = $q('.claude-lyric-panel', overlay);
+        const lyrics = currentEmbedded?.lyrics || [];
+
+        if (
+            !document.body.classList.contains('music-plus') ||
+            !$q('.aplayer') ||
+            !currentAudio
+        ) {
+            if (overlay.classList.contains('has-lyrics')) {
+                overlay.classList.remove('has-lyrics');
+            }
+
+            closeLyricPanel();
+            return;
+        }
+
+        if (!overlay.classList.contains('has-lyrics')) {
+            overlay.classList.add('has-lyrics');
+        }
+
+        /* 没有带时间轴的歌词：读取中显示音符，读完仍没有就是纯音乐 */
+        if (!lyrics.length) {
+            overlay.classList.add('no-panel');
+            closeLyricPanel();
+            updateFallbackLyric();
+            return;
+        }
+
+        overlay.classList.remove('no-panel');
+
+        if (!lyricOverlayInitialized) return;
+
+        const signature = lyrics
+            .map(function (line) {
+                return String(line.time) + '\\u0000' + line.text;
+            })
+            .join('\\n');
+
+        /* 只有切歌或歌词改变时重建列表，避免 MutationObserver 反复触发 */
+        if (panel.dataset.lyricSignature !== signature) {
+            panel.innerHTML = '';
+
+            lyrics.forEach(function (line, index) {
+                const button = document.createElement('button');
+                const time = document.createElement('span');
+
+                button.type = 'button';
+                button.className = 'claude-lyric-line';
+                button.dataset.index = String(index);
+                button.setAttribute('role', 'option');
+                button.textContent = line.text || '♪';
+
+                time.className = 'claude-lyric-time';
+                time.textContent = formatLyricTime(line.time);
+                button.prepend(time);
+
+                panel.appendChild(button);
+            });
+
+            panel.dataset.lyricSignature = signature;
+        }
+
+        if (panel.hidden !== !lyricPanelOpen) {
+            panel.hidden = !lyricPanelOpen;
+        }
+
+        const time = currentAudio ? currentAudio.currentTime : 0;
+        updateLyricOverlay(lyricIndex < 0 ? 0 : lyricIndex, time < lyrics[0].time);
+    }
+
+    const LYRIC_INTRO = '♪ ♫ ♪';
+    const LYRIC_PURE = '♪ 纯音乐，请欣赏';
+
+    /* 换句时：淡出旧句、从下方浮上新句 */
+    function setOverlayText(text, kind) {
+        const overlay = $q('#claude-lyric-overlay');
+        const currentText = $q('.claude-lyric-current-text', overlay);
+
+        if (!overlay || !currentText) return;
+
+        const mode = kind || 'line';
+
+        if (overlay.dataset.lyricMode !== mode) {
+            overlay.dataset.lyricMode = mode;
+        }
+
+        if (currentText.textContent === text) return;
+
+        currentText.textContent = text;
+        currentText.classList.remove('is-swap');
+        void currentText.offsetWidth; /* 重新触发动画 */
+        currentText.classList.add('is-swap');
+    }
+
+    /* 没有内嵌歌词时的显示：APlayer 有同名 .lrc 就跟着它，否则显示纯音乐 */
+    function updateFallbackLyric() {
+        if (lyricsPending) {
+            setOverlayText(LYRIC_INTRO, 'intro');
+            return;
+        }
+
+        const box = $q('.aplayer-lrc-contents');
+        const paragraphs = box ? box.querySelectorAll('p') : [];
+        const loading = box && box.textContent.trim() === 'Loading';
+
+        if (loading) {
+            setOverlayText(LYRIC_INTRO, 'intro');
+            return;
+        }
+
+        if (paragraphs.length > 1) {
+            const current = box.querySelector('p.aplayer-lrc-current') || paragraphs[0];
+            const text = current.textContent.trim();
+            setOverlayText(text || LYRIC_INTRO, text ? 'line' : 'intro');
+            setSystemLyric(text);
+            return;
+        }
+
+        setOverlayText(LYRIC_PURE, 'pure');
+        setSystemLyric('');
+    }
+
+    function updateLyricOverlay(index, beforeStart) {
+        const overlay = $q('#claude-lyric-overlay');
+        const currentText = $q('.claude-lyric-current-text', overlay);
+        const lines = $qa('.claude-lyric-line', overlay);
+        const lyrics = currentEmbedded?.lyrics || [];
+
+        if (!overlay || !currentText || !lyrics.length) return;
+
+        const safeIndex = Math.max(0, Math.min(index, lyrics.length - 1));
+
+        if (beforeStart) {
+            setOverlayText(LYRIC_INTRO, 'intro');
+        } else {
+            const text = (lyrics[safeIndex].text || '').trim();
+            setOverlayText(text || '♪', text ? 'line' : 'intro');
+        }
+
+        lines.forEach(function (line, lineIndex) {
+            const selected = lineIndex === safeIndex;
+            const selectedValue = String(selected);
+
+            if (line.classList.contains('is-current') !== selected) {
+                line.classList.toggle('is-current', selected);
+            }
+
+            if (line.getAttribute('aria-selected') !== selectedValue) {
+                line.setAttribute('aria-selected', selectedValue);
+            }
+        });
+    }
+
+    function isAudioPreviewPage() {
+        let path = location.pathname;
+
+        try {
+            path = decodeURIComponent(path);
+        } catch (error) {
+            /* 保留原路径，后续按播放器 DOM 判断 */
+        }
+
+        return Boolean(
+            $q('.aplayer') &&
+            /\.(mp3|flac|m4a|wav|ogg|aac)(?:\/)?$/i.test(path)
+        );
+    }
+
+    function removeFooterMusicControls() {
+        $qa('.music-remote, .music-plus-toggle, .music-sep').forEach(function (element) {
+            element.remove();
+        });
+
+        document.body.classList.remove('music-plus');
+        closeLyricPanel();
+
+        const overlay = $q('#claude-lyric-overlay');
+
+        if (overlay) {
+            overlay.classList.remove('has-lyrics');
+        }
+
+        syncLyricClock();
+        remoteAudio = null;
+    }
+
+    function initFooterMusic() {
+        const stack = $q('.footer .hope-stack');
+
+        if (!stack) {
+            removeFooterMusicControls();
+            return false;
+        }
+
+        /* 离开音频预览页后，Footer 不保留音乐控制台 */
+        if (!isAudioPreviewPage()) {
+            removeFooterMusicControls();
+            return false;
+        }
+
+        let separator = $q('.music-sep', stack);
+
+        if (!separator) {
+            separator = document.createElement('span');
+            separator.className = 'music-sep';
+            separator.textContent = '|';
+            stack.appendChild(separator);
+        }
+
+        let button = $q('.music-plus-toggle', stack);
+
+        if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'music-plus-toggle';
+            button.textContent = '音乐加强';
+            button.setAttribute(
+                'aria-pressed',
+                String(document.body.classList.contains('music-plus'))
+            );
+
+            button.addEventListener('click', toggleMusicPlus);
+            stack.appendChild(button);
+        }
+
+        ensureFooterRemoteControls(stack);
+        return true;
+    }
+
+    /* OpenList 把歌手固定写成 Unknown，这里清空，读到内嵌歌手后再填入 */
+    function hideUnknownArtists() {
+        $qa('.aplayer-list-author').forEach(function (element) {
+            if (element.textContent.trim() === 'Unknown') {
+                element.textContent = '';
+            }
+        });
+
+        const author = $q('.aplayer-author');
+
+        if (author && author.textContent.trim() === '- Unknown') {
+            author.textContent = '';
+        }
+    }
+
+    /* =========================
+     * 读取 MP3 内嵌封面、歌词、歌名和歌手（ID3v2.3 / ID3v2.4）
+     * ========================= */
+    const ID3_MAX_BYTES = 8 * 1024 * 1024;
+    const embeddedCache = new Map();
+    const trackedAudios = new WeakSet();
+
+    let embeddedToken = 0;
+    let currentEmbedded = null;
+    let currentAudio = null;
+    let lyricIndex = -1;
+
+    function syncsafe(bytes, offset) {
+        return (
+            (bytes[offset] << 21) |
+            (bytes[offset + 1] << 14) |
+            (bytes[offset + 2] << 7) |
+            bytes[offset + 3]
+        );
+    }
+
+    function uint32(bytes, offset) {
+        return (
+            bytes[offset] * 0x1000000 +
+            (bytes[offset + 1] << 16) +
+            (bytes[offset + 2] << 8) +
+            bytes[offset + 3]
+        );
+    }
+
+    function removeUnsync(bytes) {
+        const output = new Uint8Array(bytes.length);
+        let length = 0;
+
+        for (let i = 0; i < bytes.length; i++) {
+            output[length++] = bytes[i];
+
+            if (bytes[i] === 0xff && bytes[i + 1] === 0x00) {
+                i++;
+            }
+        }
+
+        return output.subarray(0, length);
+    }
+
+    function isWideEncoding(encoding) {
+        return encoding === 1 || encoding === 2;
+    }
+
+    function decodeText(bytes, encoding) {
+        /*
+         * 编码 0 按规范是 ISO-8859-1，但中文标签软件常写入 GBK。
+         * GBK 兼容 ASCII，所以统一按 GBK 解码。
+         */
+        let label = 'utf-8';
+
+        if (encoding === 0) {
+            label = 'gbk';
+        } else if (encoding === 1) {
+            if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+                label = 'utf-16be';
+                bytes = bytes.subarray(2);
+            } else {
+                label = 'utf-16le';
+            }
+        } else if (encoding === 2) {
+            label = 'utf-16be';
+        }
+
+        try {
+            return new TextDecoder(label)
+                .decode(bytes)
+                .replace(/\u0000+$/, '')
+                .replace(/\u0000/g, '/');
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function findTerminator(bytes, start, encoding) {
+        const wide = isWideEncoding(encoding);
+        const step = wide ? 2 : 1;
+
+        for (let i = start; i < bytes.length; i += step) {
+            if (bytes[i] === 0 && (!wide || bytes[i + 1] === 0)) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    function parseId3(buffer) {
+        if (
+            buffer.length < 10 ||
+            buffer[0] !== 0x49 ||
+            buffer[1] !== 0x44 ||
+            buffer[2] !== 0x33
+        ) {
+            return null;
+        }
+
+        const version = buffer[3];
+
+        if (version !== 3 && version !== 4) return null;
+
+        const tagFlags = buffer[5];
+        let tag = buffer.subarray(10, 10 + syncsafe(buffer, 6));
+
+        if (version === 3 && (tagFlags & 0x80)) {
+            tag = removeUnsync(tag);
+        }
+
+        let position = 0;
+
+        if (tagFlags & 0x40) {
+            position = version === 4
+                ? syncsafe(tag, 0)
+                : uint32(tag, 0) + 4;
+        }
+
+        const tags = {};
+        let coverPictureType = -1;
+
+        while (position + 10 <= tag.length) {
+            const id = String.fromCharCode(
+                tag[position],
+                tag[position + 1],
+                tag[position + 2],
+                tag[position + 3]
+            );
+
+            if (!/^[A-Z0-9]{4}$/.test(id)) break;
+
+            const size = version === 4
+                ? syncsafe(tag, position + 4)
+                : uint32(tag, position + 4);
+
+            const formatFlags = tag[position + 9];
+            let data = tag.subarray(position + 10, position + 10 + size);
+
+            position += 10 + size;
+
+            if (version === 3) {
+                /* 跳过压缩或加密的帧 */
+                if (formatFlags & 0xc0) continue;
+                if (formatFlags & 0x20) data = data.subarray(1);
+            } else {
+                if (formatFlags & 0x0c) continue;
+                if (formatFlags & 0x40) data = data.subarray(1);
+                if (formatFlags & 0x01) data = data.subarray(4);
+                if (formatFlags & 0x02) data = removeUnsync(data);
+            }
+
+            if (!data.length) continue;
+
+            const encoding = data[0];
+            const terminatorLength = isWideEncoding(encoding) ? 2 : 1;
+
+            if (id === 'TIT2') {
+                tags.title = decodeText(data.subarray(1), encoding).trim();
+            } else if (id === 'TPE1') {
+                tags.artist = decodeText(data.subarray(1), encoding).trim();
+            } else if (id === 'TALB') {
+                tags.album = decodeText(data.subarray(1), encoding).trim();
+            } else if (id === 'USLT' && !tags.lyrics) {
+                /* 结构：编码(1) + 语言(3) + 描述 + 结束符 + 歌词正文 */
+                const end = findTerminator(data, 4, encoding);
+
+                if (end >= 0) {
+                    tags.lyrics = decodeText(
+                        data.subarray(end + terminatorLength),
+                        encoding
+                    );
+                }
+            } else if (id === 'APIC') {
+                /* 结构：编码(1) + MIME + 0 + 图片类型(1) + 描述 + 结束符 + 图片数据 */
+                const mimeEnd = data.indexOf(0, 1);
+
+                if (mimeEnd < 0) continue;
+
+                const mime = new TextDecoder('latin1')
+                    .decode(data.subarray(1, mimeEnd))
+                    .toLowerCase();
+
+                const pictureType = data[mimeEnd + 1];
+                const descriptionEnd = findTerminator(data, mimeEnd + 2, encoding);
+
+                if (descriptionEnd < 0) continue;
+
+                /* 优先使用图片类型 3（正面封面） */
+                if (tags.cover && coverPictureType === 3) continue;
+                if (tags.cover && pictureType !== 3) continue;
+
+                tags.cover = data.subarray(descriptionEnd + terminatorLength);
+                tags.coverType = mime.indexOf('png') >= 0 ? 'image/png' : 'image/jpeg';
+                coverPictureType = pictureType;
+            }
+        }
+
+        return tags;
+    }
+
+    function parseLrc(text) {
+        const lines = [];
+
+        text.split(/\r?\n/).forEach(function (line) {
+            const times = Array.from(
+                line.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)
+            );
+
+            if (!times.length) return;
+
+            const content = line.replace(/\[[^\]]*\]/g, '').trim();
+
+            times.forEach(function (match) {
+                lines.push({
+                    time: Number(match[1]) * 60 + parseFloat(match[2].replace(':', '.')),
+                    text: content
+                });
+            });
+        });
+
+        return lines.sort(function (a, b) {
+            return a.time - b.time;
+        });
+    }
+
+    async function readId3Bytes(url) {
+        /*
+         * 只读取文件开头的 ID3 标签部分，读够后立即断开，不下载整首歌。
+         */
+        const controller = new AbortController();
+        const timeout = window.setTimeout(function () {
+            controller.abort();
+        }, 15000);
+
+        try {
+            const response = await fetch(url, {
+                signal: controller.signal,
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok || !response.body) {
+                throw new Error('HTTP ' + response.status);
+            }
+
+            const reader = response.body.getReader();
+            let buffer = new Uint8Array(0);
+            let needed = 10;
+
+            try {
+                while (buffer.length < needed) {
+                    const chunk = await reader.read();
+
+                    if (chunk.done) break;
+
+                    const merged = new Uint8Array(buffer.length + chunk.value.length);
+                    merged.set(buffer);
+                    merged.set(chunk.value, buffer.length);
+                    buffer = merged;
+
+                    if (needed === 10 && buffer.length >= 10) {
+                        if (buffer[0] !== 0x49 || buffer[1] !== 0x44 || buffer[2] !== 0x33) {
+                            return null;
+                        }
+
+                        needed = 10 + syncsafe(buffer, 6);
+
+                        if (needed > ID3_MAX_BYTES) return null;
+                    }
+                }
+            } finally {
+                reader.cancel().catch(function () {});
+            }
+
+            return buffer;
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    async function resolveSongUrls(path) {
+        const response = await fetch('/api/fs/get', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: localStorage.getItem('token') || ''
+            },
+            body: JSON.stringify({
+                path: path,
+                password: ''
+            })
+        });
+
+        const json = await response.json();
+
+        if (json.code !== 200 || !json.data) {
+            throw new Error(json.message || 'fs/get failed');
+        }
+
+        const encodedPath = path
+            .split('/')
+            .map(encodeURIComponent)
+            .join('/');
+
+        const sign = json.data.sign
+            ? '?sign=' + encodeURIComponent(json.data.sign)
+            : '';
+
+        /*
+         * 优先走 OpenList 的 /p/ 中转，失败时再直连网盘地址。
+         * 直连网盘通常会被跨域限制拦截。
+         */
+        return ['/p' + encodedPath + sign, json.data.raw_url].filter(Boolean);
+    }
+
+    function toEmbeddedMeta(tags) {
+        if (!tags) return null;
+
+        const meta = {
+            title: tags.title || '',
+            artist: tags.artist || '',
+            album: tags.album || '',
+            cover: '',
+            lyrics: parseLrc(tags.lyrics || '')
+        };
+
+        if (tags.cover && tags.cover.length > 100) {
+            meta.cover = URL.createObjectURL(
+                new Blob([tags.cover], { type: tags.coverType })
+            );
+        }
+
+        return meta;
+    }
+
+    function loadEmbedded(path) {
+        if (!embeddedCache.has(path)) {
+            const task = (async function () {
+                const urls = await resolveSongUrls(path);
+
+                for (const url of urls) {
+                    try {
+                        const bytes = await readId3Bytes(url);
+
+                        return bytes ? toEmbeddedMeta(parseId3(bytes)) : null;
+                    } catch (error) {
+                        console.warn('[OpenList 内嵌标签] 读取失败：', url, error);
+                    }
+                }
+
+                return null;
+            })().catch(function (error) {
+                console.warn('[OpenList 内嵌标签] 获取文件信息失败：', path, error);
+                return null;
+            });
+
+            embeddedCache.set(path, task);
+
+            /* 读取失败不缓存，下次切回这首歌还能重试 */
+            task.then(function (meta) {
+                if (!meta && embeddedCache.get(path) === task) {
+                    embeddedCache.delete(path);
+                }
+            });
+        }
+
+        return embeddedCache.get(path);
+    }
+
+    const AUDIO_EXT_RE = /\.(mp3|flac|m4a|wav|ogg|aac)$/i;
+
+    function getCurrentSongPath() {
+        const listTitle = $q('.aplayer-list li.aplayer-list-light .aplayer-list-title');
+        const mainTitle = $q('.aplayer-title');
+
+        /*
+         * 优先用播放列表里的原始文件名；
+         * 主标题可能已被内嵌歌名改写，所以读它保存的原始文件名
+         */
+        let name = listTitle ? listTitle.textContent.trim() : '';
+
+        if (!AUDIO_EXT_RE.test(name) && mainTitle) {
+            name = (mainTitle.dataset.clFile || mainTitle.textContent || '').trim();
+        }
+
+        if (!name || !AUDIO_EXT_RE.test(name)) return '';
+
+        let pathname;
+
+        try {
+            pathname = decodeURIComponent(location.pathname);
+        } catch (error) {
+            return '';
+        }
+
+        /* 音频预览页的地址就是当前文件路径，去掉文件名得到所在文件夹 */
+        const folder = pathname.replace(/\/[^/]*$/, '');
+
+        return folder + '/' + name;
+    }
+
+    /* 首次打开时 APlayer 可能还没渲染好标题，最多等 2 秒（20 × 100ms） */
+    function waitForCurrentSongPath(attempt) {
+        const path = getCurrentSongPath();
+
+        if (path) {
+            return Promise.resolve(path);
+        }
+
+        if (attempt >= 20) {
+            return Promise.resolve('');
+        }
+
+        return new Promise(function (resolve) {
+            window.setTimeout(function () {
+                resolve(waitForCurrentSongPath(attempt + 1));
+            }, 100);
+        });
+    }
+
+    function applyEmbeddedMeta(meta) {
+        const picture = $q('.aplayer-pic');
+        const title = $q('.aplayer-title');
+        const author = $q('.aplayer-author');
+        const listAuthor = $q('.aplayer-list li.aplayer-list-light .aplayer-list-author');
+
+        if (picture && meta.cover) {
+            picture.style.backgroundImage = 'url("' + meta.cover + '")';
+        }
+
+        if (title && meta.title) {
+            /* 改写前记下原始文件名，后续反推路径时用 */
+            const raw = title.textContent.trim();
+
+            if (AUDIO_EXT_RE.test(raw)) {
+                title.dataset.clFile = raw;
+            }
+
+            title.textContent = meta.title;
+        }
+
+        if (meta.artist) {
+            if (author) author.textContent = ' - ' + meta.artist;
+            if (listAuthor) listAuthor.textContent = meta.artist;
+        }
+    }
+
+    function applyEmbeddedLyrics(token, attempt) {
+        if (
+            token !== embeddedToken ||
+            !currentEmbedded ||
+            !currentEmbedded.lyrics.length
+        ) {
+            return;
+        }
+
+        const box = $q('.aplayer-lrc-contents');
+
+        /* 同名 .lrc 还在加载时稍等，加载成功则以 .lrc 为准 */
+        if (
+            box &&
+            box.textContent.trim() === 'Loading' &&
+            attempt < 10
+        ) {
+            window.setTimeout(function () {
+                applyEmbeddedLyrics(token, attempt + 1);
+            }, 300);
+            return;
+        }
+
+        if (box && box.querySelectorAll('p').length <= 1) {
+            box.innerHTML = '';
+
+            currentEmbedded.lyrics.forEach(function (line) {
+                const paragraph = document.createElement('p');
+                paragraph.textContent = line.text;
+                box.appendChild(paragraph);
+            });
+
+            box.dataset.clEmbedded = '1';
+        }
+
+        renderLyricOverlay();
+        updateEmbeddedLyric(currentAudio ? currentAudio.currentTime : 0);
+    }
+
+    function getLyricIndex(time) {
+        const lyrics = currentEmbedded?.lyrics || [];
+        let index = 0;
+
+        for (let i = 0; i < lyrics.length; i++) {
+            if (lyrics[i].time <= time) {
+                index = i;
+            } else {
+                break;
+            }
+        }
+
+        return index;
+    }
+
+    function updateEmbeddedLyric(time) {
+        if (!currentEmbedded || !currentEmbedded.lyrics.length) {
+            if (document.body.classList.contains('music-plus')) {
+                updateFallbackLyric();
+            } else {
+                /* 没开音乐加强也同步到系统播放卡片：跟随 APlayer 的同名 .lrc */
+                const current = $q('.aplayer-lrc-contents p.aplayer-lrc-current');
+                const count = $qa('.aplayer-lrc-contents p').length;
+                setSystemLyric(count > 1 && current ? current.textContent : '');
+            }
+            return;
+        }
+
+        const index = getLyricIndex(time);
+        const box = $q('.aplayer-lrc-contents');
+
+        if (box && box.dataset.clEmbedded === '1') {
+            const lines = box.children;
+
+            if (lines[lyricIndex]) {
+                lines[lyricIndex].classList.remove('aplayer-lrc-current');
+            }
+
+            if (lines[index]) {
+                lines[index].classList.add('aplayer-lrc-current');
+                box.style.transform =
+                    'translateY(' +
+                    -(lines[index].offsetTop - lines[0].offsetTop) +
+                    'px)';
+            }
+        }
+
+        lyricIndex = index;
+        const beforeStart = time < currentEmbedded.lyrics[0].time;
+        updateLyricOverlay(index, beforeStart);
+        setSystemLyric(beforeStart ? '' : currentEmbedded.lyrics[index].text);
+    }
+
+    /*
+     * 系统播放卡片（Windows 媒体浮窗、Mac 控制中心、手机锁屏/通知栏）
+     * 浏览器没有歌词接口，所以把当前这句歌词写进「标题」那一行，
+     * 歌手保持不变，歌名挪到「专辑」那一行。全部在本机完成，不发请求。
+     */
+    let systemBase = null;
+    let systemLyric = '';
+    let systemWritten = null; /* 上次我们自己写进去的 { title, album } */
+
+    /* 电脑端系统媒体卡片只显示「歌名 + 歌手」，不写歌词；手机端照常写歌词 */
+    const DESKTOP_SYSTEM_NO_LYRIC = true;
+
+    const IS_MOBILE_DEVICE = (function () {
+        if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
+            return navigator.userAgentData.mobile;
+        }
+
+        const ua = navigator.userAgent || '';
+
+        if (/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)) return true;
+
+        /* iPadOS 默认伪装成 Mac */
+        return /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+    })();
+
+    function systemLyricEnabled() {
+        return !(DESKTOP_SYSTEM_NO_LYRIC && !IS_MOBILE_DEVICE);
+    }
+
+    function hasMediaSession() {
+        return 'mediaSession' in navigator && typeof MediaMetadata !== 'undefined';
+    }
+
+    function captureSystemBase() {
+        const old = navigator.mediaSession.metadata;
+
+        if (!old) return;
+
+        /* 当前显示的可能是我们写的歌词，这时沿用记下的原始信息 */
+        const ours =
+            systemWritten &&
+            systemBase &&
+            old.title === systemWritten.title &&
+            old.album === systemWritten.album;
+
+        systemBase = {
+            title: (currentEmbedded && currentEmbedded.title) ||
+                (ours ? systemBase.title : old.title),
+            artist: (currentEmbedded && currentEmbedded.artist) || old.artist,
+            album: (currentEmbedded && currentEmbedded.album) ||
+                (ours ? systemBase.album : old.album),
+            artwork: currentEmbedded && currentEmbedded.cover
+                ? [{ src: currentEmbedded.cover }]
+                : old.artwork
+        };
+    }
+
+    function applySystemMeta() {
+        if (!hasMediaSession() || !systemBase || !navigator.mediaSession.metadata) return;
+
+        const base = systemBase;
+        const lyric = systemLyric;
+        const title = lyric || base.title || '';
+        /*
+         * 岛仔等桌面歌词软件：浏览器来源的「专辑」为空时不认作歌曲。
+         * 没有专辑信息就用歌名补上（网易云网页版也是这么做的）。
+         */
+        const album = lyric
+            ? [base.title, base.album].filter(Boolean).join(' · ')
+            : (base.album || base.title || '');
+
+        try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: title,
+                artist: base.artist || '',
+                album: album,
+                artwork: base.artwork || []
+            });
+            systemWritten = lyric ? { title: title, album: album } : null;
+        } catch (error) {
+            /* 个别浏览器不支持，忽略 */
+        }
+    }
+
+    function setSystemLyric(text) {
+        const value = systemLyricEnabled() ? (text || '').trim() : '';
+
+        if (value === systemLyric) {
+            /* 电脑端不写歌词：若 OpenList 之后又把专辑清空，补写回去 */
+            if (
+                !systemLyricEnabled() &&
+                hasMediaSession() &&
+                navigator.mediaSession.metadata &&
+                !navigator.mediaSession.metadata.album
+            ) {
+                updateMediaSession();
+            }
+
+            return;
+        }
+
+        systemLyric = value;
+        applySystemMeta();
+    }
+
+    function updateMediaSession() {
+        if (!hasMediaSession() || !navigator.mediaSession.metadata) return;
+
+        captureSystemBase();
+        applySystemMeta();
+    }
+
+    /* 给 header 的播放重试用：重新向 OpenList 要当前歌曲的新地址 */
+    window.__clGetFreshAudioUrls = async function () {
+        const path = getCurrentSongPath();
+
+        if (!path) return [];
+
+        const response = await fetch('/api/fs/get', {
+            method: 'POST',
+            cache: 'no-store',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: localStorage.getItem('token') || ''
+            },
+            body: JSON.stringify({ path: path, password: '' })
+        });
+
+        const json = await response.json();
+
+        if (json.code !== 200 || !json.data) {
+            throw new Error(json.message || 'fs/get failed');
+        }
+
+        const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+        const bust = '_t=' + Date.now();
+        const query = json.data.sign
+            ? '?sign=' + encodeURIComponent(json.data.sign) + '&' + bust
+            : '?' + bust;
+        const urls = [
+            location.origin + '/d' + encodedPath + query,
+            location.origin + '/p' + encodedPath + query
+        ];
+
+        if (json.data.raw_url) urls.push(json.data.raw_url);
+
+        return urls;
+    };
+
+    /*
+     * 等音频先开始缓冲再去读内嵌标签。
+     * 读标签也要请求同一个文件，服务器较慢或网盘限制同时连接数时，
+     * 两个请求抢在一起容易让音频本身加载失败。最多等 6 秒。
+     */
+    function waitForAudioReady(audio, token) {
+        return new Promise(function (resolve) {
+            if (audio.readyState >= 3) {
+                resolve();
+                return;
+            }
+
+            let done = false;
+            const events = ['canplay', 'playing', 'error'];
+            const finish = function () {
+                if (done) return;
+
+                done = true;
+                window.clearTimeout(timer);
+                events.forEach(function (name) {
+                    audio.removeEventListener(name, finish);
+                });
+                resolve();
+            };
+            const timer = window.setTimeout(finish, 6000);
+
+            events.forEach(function (name) {
+                audio.addEventListener(name, finish);
+            });
+
+            /* 已经切歌也直接结束等待 */
+            const check = window.setInterval(function () {
+                if (token !== embeddedToken || done) {
+                    window.clearInterval(check);
+                    finish();
+                }
+            }, 300);
+        });
+    }
+
+    function onAudioSource(audio) {
+        currentAudio = audio;
+        bindRemoteAudioState();
+
+        if (!trackedAudios.has(audio)) {
+            trackedAudios.add(audio);
+
+            audio.addEventListener('timeupdate', function () {
+                updateEmbeddedLyric(audio.currentTime);
+            });
+
+            /* OpenList 在 play 时写入系统媒体信息，这里随后覆盖为内嵌信息 */
+            audio.addEventListener('play', function () {
+                window.setTimeout(updateMediaSession, 0);
+            });
+        }
+
+        const token = ++embeddedToken;
+
+        currentEmbedded = null;
+        lyricIndex = -1;
+        lyricsPending = true;
+        systemLyric = '';
+        systemBase = null;
+        closeLyricPanel();
+        renderLyricOverlay();
+
+        const box = $q('.aplayer-lrc-contents');
+
+        if (box) {
+            delete box.dataset.clEmbedded;
+        }
+
+        /* APlayer 切歌时先设置音频地址再刷新歌词，所以延后处理 */
+        window.setTimeout(async function () {
+            const path = await waitForCurrentSongPath(0);
+
+            if (!path) {
+                if (token !== embeddedToken) return;
+
+                lyricsPending = false;
+                renderLyricOverlay();
+                return;
+            }
+
+            if (token !== embeddedToken) return;
+
+            await waitForAudioReady(audio, token);
+
+            if (token !== embeddedToken) return;
+
+            let meta = null;
+
+            try {
+                meta = await loadEmbedded(path);
+            } catch (error) {
+                console.warn('[OpenList 内嵌标签] 首次读取失败：', path, error);
+            }
+
+            if (token !== embeddedToken) return;
+
+            lyricsPending = false;
+
+            if (!meta) {
+                renderLyricOverlay();
+                return;
+            }
+
+            currentEmbedded = meta;
+            applyEmbeddedMeta(meta);
+            renderLyricOverlay();
+            applyEmbeddedLyrics(token, 0);
+
+            if (!audio.paused) {
+                updateMediaSession();
+            }
+        }, 0);
+    }
+
+    function patchAudioSource() {
+        /*
+         * APlayer 实例在 OpenList 内部，外部拿不到。
+         * 这里拦截 audio.src 赋值，在每次切歌时得到通知。
+         */
+        /* header 已提前拦截：把处理函数交给它，并补上漏掉的第一首 */
+        if (window.__clEarlyAudioPatch) {
+            window.__clOnAudioSource = onAudioSource;
+
+            if (window.__clLastAudio && window.__clLastAudio !== currentAudio) {
+                const early = window.__clLastAudio;
+
+                window.setTimeout(function () {
+                    if (currentAudio !== early) {
+                        try {
+                            onAudioSource(early);
+                        } catch (error) {
+                            console.warn('[OpenList 内嵌标签]', error);
+                        }
+                    }
+                }, 0);
+            }
+
+            return;
+        }
+
+        if (window.__claudeAudioSrcPatched) return;
+
+        const descriptor = Object.getOwnPropertyDescriptor(
+            HTMLMediaElement.prototype,
+            'src'
+        );
+
+        if (!descriptor || !descriptor.set) return;
+
+        window.__claudeAudioSrcPatched = true;
+
+        Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+            configurable: true,
+            enumerable: descriptor.enumerable,
+            get: function () {
+                return descriptor.get.call(this);
+            },
+            set: function (value) {
+                descriptor.set.call(this, value);
+
+                if (this instanceof HTMLAudioElement) {
+                    try {
+                        onAudioSource(this);
+                    } catch (error) {
+                        console.warn('[OpenList 内嵌标签]', error);
+                    }
+                }
+            }
+        });
+    }
+
+    /* =========================
+     * 快捷键
+     * ========================= */
+    function initKeyboardShortcuts() {
+        if (keyboardInitialized) return;
+
+        keyboardInitialized = true;
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && lyricPanelOpen) {
+                closeLyricPanel();
+                return;
+            }
+
+            if (!event.ctrlKey || !$q('.aplayer')) return;
+
+            const target = event.target;
+            const tagName = target && target.tagName;
+
+            if (
+                tagName === 'INPUT' ||
+                tagName === 'TEXTAREA' ||
+                tagName === 'SELECT' ||
+                (target && target.isContentEditable)
+            ) {
+                return;
+            }
+
+            let type = null;
+
+            if (event.key === '[') {
+                type = 1;
+            } else if (event.code === 'Space') {
+                /*
+                 * 播放 / 暂停：Ctrl + Space
+                 */
+                type = 2;
+            } else if (event.key === ']') {
+                type = 3;
+            }
+
+            if (!type) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            musicMove(type);
+        });
+    }
+
+    /* =========================
+     * 统一同步
+     * ========================= */
+
+    /* =========================
+     * 首页顶部时钟
+     * ========================= */
+    const CLOCK_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    let clockTimer = 0;
+
+    function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+    }
+
+
+    /*
+     * 校准时间：和 time.is 一样以标准时间为准，不信本机时钟。
+     * time.is 禁止脚本调用，所以用本站 Cloudflare 的 /cdn-cgi/trace（同源、ts= 是标准时间），
+     * 连取 4 次、按往返时间夹出误差区间，取中点，精度一般在 0.1 秒内。
+     * 结果存 sessionStorage 10 分钟；失败就用本机时间。
+     */
+    let clockOffset = 0;
+    let clockSyncing = false;
+    const CLOCK_SYNC_KEY = 'cl-clock-offset';
+    const CLOCK_SYNC_TTL = 10 * 60 * 1000;
+
+    function readClockCache() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(CLOCK_SYNC_KEY) || 'null');
+
+            if (saved && Date.now() - saved.at < CLOCK_SYNC_TTL && isFinite(saved.offset)) {
+                clockOffset = saved.offset;
+                return true;
+            }
+        } catch (error) {
+            /* 忽略 */
+        }
+
+        return false;
+    }
+
+    async function sampleServerTime() {
+        const t0 = Date.now();
+        const response = await fetch('/cdn-cgi/trace?_=' + t0, { cache: 'no-store' });
+        const text = await response.text();
+        const t1 = Date.now();
+        const match = /(?:^|\n)ts=([\d.]+)/.exec(text);
+
+        if (!response.ok || !match) throw new Error('no ts');
+
+        const ts = parseFloat(match[1]) * 1000;
+        /* ts 可能只精确到秒（小数全 0），这时服务器真实时间在 [ts, ts+1000) */
+        const width = /\.0*$/.test(match[1]) || match[1].indexOf('.') < 0 ? 1000 : 1;
+
+        return { low: ts - t1, high: ts + width - t0 };
+    }
+
+    async function syncClock(force) {
+        if (clockSyncing) return;
+        if (!force && readClockCache()) return;
+
+        clockSyncing = true;
+
+        try {
+            let low = -Infinity;
+            let high = Infinity;
+
+            for (let i = 0; i < 4; i++) {
+                if (i) {
+                    /* 错开 0.27 秒，让秒的边界落在不同位置，区间才夹得紧 */
+                    await new Promise(function (resolve) { window.setTimeout(resolve, 270); });
+                }
+
+                const sample = await sampleServerTime();
+                low = Math.max(low, sample.low);
+                high = Math.min(high, sample.high);
+            }
+
+            if (low <= high) {
+                clockOffset = Math.round((low + high) / 2);
+
+                try {
+                    sessionStorage.setItem(
+                        CLOCK_SYNC_KEY,
+                        JSON.stringify({ offset: clockOffset, at: Date.now() })
+                    );
+                } catch (error) {
+                    /* 忽略 */
+                }
+
+                renderClock();
+            }
+        } catch (error) {
+            /* 校准失败：继续用本机时间 */
+        } finally {
+            clockSyncing = false;
+        }
+    }
+
+    function renderClock() {
+        const clock = $q('#claude-clock');
+
+        if (!clock) return;
+
+        const now = new Date(Date.now() + clockOffset);
+        const hm = $q('.claude-clock-hm', clock);
+        const sec = $q('.claude-clock-sec', clock);
+        const date = $q('.claude-clock-date', clock);
+        const hmText = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+        const secText = ':' + pad2(now.getSeconds());
+        const dateText =
+            (now.getMonth() + 1) + '月' + now.getDate() + '日 ' +
+            CLOCK_WEEKDAYS[now.getDay()];
+
+        if (hm.textContent !== hmText) hm.textContent = hmText;
+        if (sec.textContent !== secText) sec.textContent = secText;
+        if (date.textContent !== dateText) date.textContent = dateText;
+    }
+
+    function ensureClock() {
+        if (!document.body || $q('#claude-clock')) return;
+
+        const clock = document.createElement('div');
+        clock.id = 'claude-clock';
+        clock.setAttribute('aria-hidden', 'true');
+        clock.innerHTML =
+            '<div class="claude-clock-time">' +
+                '<span class="claude-clock-hm"></span>' +
+                '<span class="claude-clock-sec"></span>' +
+            '</div>' +
+            '<div class="claude-clock-date"></div>';
+        document.body.appendChild(clock);
+        readClockCache();
+        renderClock();
+        syncClock(false);
+
+        /* 每 10 分钟重新校准一次 */
+        window.setInterval(function () {
+            syncClock(false);
+        }, CLOCK_SYNC_TTL);
+
+        /* 对齐到整秒再开始走，避免秒数跳得不均匀 */
+        if (!clockTimer) {
+            const nextDelay = function () {
+                const ms = (Date.now() + clockOffset) % 1000;
+                return 1000 - (ms < 0 ? ms + 1000 : ms) + 5;
+            };
+
+            clockTimer = window.setTimeout(function tick() {
+                renderClock();
+                clockTimer = window.setTimeout(tick, nextDelay());
+            }, nextDelay());
+        }
+    }
+
+    function syncPage() {
+        syncFrame = 0;
+
+        if ($q('.obj-box') || $q('.hope-stack')) {
+            dismissBootLoader();
+        }
+
+        syncHeroVisibility();
+        ensureClock();
+        renderClock();
+        initFooterMusic();
+        setInlineLoader(hasFolderSpinner());
+
+        if ($q('.aplayer')) {
+            hideUnknownArtists();
+
+            const stack = $q('.footer .hope-stack');
+            ensureFooterRemoteControls(stack);
+
+            if (document.body.classList.contains('music-plus')) {
+                bindRemoteAudioState();
+            }
+        }
+
+        renderLyricOverlay();
+        enhanceNotice();
+    }
+
+    /* =========================
+     * 站长公告：按标题文字定位，再加样式类名
+     * ========================= */
+    const NOTICE_TITLE = '站长公告';
+
+    /* 按关键词给每条公告配图标；都不匹配就用默认图标。想加规则在这里加 */
+    const NOTICE_ICONS = [
+        [/快捷键|Ctrl|键盘/i, 'fa-keyboard'],
+        [/音乐|歌词|播放|歌/, 'fa-music'],
+        [/下载|IDM|Motrix|多线程/i, 'fa-download'],
+        [/更新|新增|上新/, 'fa-rotate'],
+        [/收藏|书签/, 'fa-bookmark'],
+        [/密码|登录|账号/, 'fa-lock']
+    ];
+
+    function decorateNoticeItems(list) {
+        Array.from(list.children).forEach(function (item) {
+            if (item.tagName !== 'LI' || item.dataset.clNoticeItem === '1') return;
+
+            item.dataset.clNoticeItem = '1';
+
+            const plain = item.textContent;
+            let iconName = 'fa-circle-info';
+
+            for (const rule of NOTICE_ICONS) {
+                if (rule[0].test(plain)) {
+                    iconName = rule[1];
+                    break;
+                }
+            }
+
+            const text = document.createElement('span');
+            text.className = 'cl-notice-text';
+
+            while (item.firstChild) {
+                text.appendChild(item.firstChild);
+            }
+
+            const icon = document.createElement('span');
+            icon.className = 'cl-notice-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.innerHTML = '<i class="fa-solid ' + iconName + '"></i>';
+
+            item.appendChild(icon);
+            item.appendChild(text);
+        });
+    }
+
+    function enhanceNotice() {
+        $qa('h1, h2, h3, h4, p, strong').forEach(function (heading) {
+            if (heading.dataset.clNotice === '1') return;
+            if (heading.textContent.trim() !== NOTICE_TITLE) return;
+
+            /* <strong> 或 <p><strong> 的情况统一以块级元素为标题 */
+            const title = heading.tagName === 'STRONG' && heading.parentElement.tagName === 'P'
+                ? heading.parentElement
+                : heading;
+
+            heading.dataset.clNotice = '1';
+            title.dataset.clNotice = '1';
+            title.classList.add('cl-notice-title');
+
+            /* 标题之后的第一个列表作为公告正文 */
+            let next = title.nextElementSibling;
+
+            while (next && next.tagName !== 'UL' && next.tagName !== 'OL') {
+                next = next.nextElementSibling;
+            }
+
+            if (next) {
+                next.classList.add('cl-notice-list');
+                decorateNoticeItems(next);
+            }
+
+            /* 向上找到浮动的公告弹窗容器 */
+            let popup = title.parentElement;
+
+            while (popup && popup !== document.body) {
+                const position = getComputedStyle(popup).position;
+
+                if (position === 'fixed' || position === 'absolute') break;
+
+                popup = popup.parentElement;
+            }
+
+            if (popup && popup !== document.body) {
+                popup.classList.add('cl-notice-popup');
+            }
+
+            /*
+             * 再往上找最外层的 fixed 容器（OpenList 的通知框），
+             * 打上 cl-notice-host，CSS 把它挪到左下角并缩小
+             */
+            let host = null;
+            let node = title.parentElement;
+
+            while (node && node !== document.body) {
+                if (getComputedStyle(node).position === 'fixed') {
+                    host = node;
+                }
+
+                node = node.parentElement;
+            }
+
+            if (host) {
+                host.classList.add('cl-notice-host');
+            }
+        });
+    }
+
+    function scheduleSync() {
+        if (syncFrame) return;
+
+        syncFrame = window.requestAnimationFrame(syncPage);
+    }
+
+    function init() {
+        if (!document.body) return;
+
+        patchHistory();
+        initKeyboardShortcuts();
+
+        window.addEventListener('popstate', scheduleSync);
+        window.addEventListener('hashchange', scheduleSync);
+        window.addEventListener('claude-route-change', scheduleSync);
+
+        const observer = new MutationObserver(scheduleSync);
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
+        scheduleSync();
+    }
+
+    /* 要在 OpenList 创建播放器之前完成拦截，所以立即执行 */
+    patchAudioSource();
+
+    if (document.body) {
+        init();
+    } else {
+        document.addEventListener('DOMContentLoaded', init, {
+            once: true
+        });
+    }
+})();
+</script>
+
+<script>
+/* =========================
+ * 文件拖动排序（右侧悬浮工具栏按钮）
+ * 顺序存在每个文件夹里的隐藏文件 .cl-order.json，所有人、所有设备看到一样的顺序；
+ * 只有登录且有写入权限的账号能拖动保存。
+ * 只用 CSS order 改显示顺序，不移动页面节点，不影响 OpenList 自己的渲染。
+ * ========================= */
+(function () {
+    if (window.__clSortInit) return;
+    window.__clSortInit = true;
+
+    const ORDER_FILE = '.cl-order.json';
+    const ITEM_SELECTOR = '.list-item, .grid-item, .image-item';
+    let pending = null;
+    let sorting = false;
+    let dirty = false;
+    let currentDir = null;
+    let drag = null;
+    let scheduled = false;
+
+    const style = document.createElement('style');
+    style.textContent = [
+        '.cl-sort-btn{cursor:pointer;flex-shrink:0;border-radius:6px;transition:background-color .2s;}',
+        '.cl-sort-btn:hover,html.cl-sorting .cl-sort-btn{background-color:var(--cm-light-primary-container,#f7e4dc)!important;}',
+        '.hope-ui-dark .cl-sort-btn:hover,.hope-ui-dark.cl-sorting .cl-sort-btn,html.cl-sorting .hope-ui-dark .cl-sort-btn{background-color:var(--cm-dark-primary-container,#552819)!important;}',
+        '.cl-sort-tip{position:fixed;z-index:10001;padding:4px 10px;border-radius:4px;font-size:14px;line-height:1.5;background:#1c1c1c;color:#fff;pointer-events:none;white-space:nowrap;transform:translate(-100%,-50%);}',
+        '.cl-sort-tip::after{content:"";position:absolute;right:-4px;top:50%;margin-top:-4px;border:4px solid transparent;border-right:0;border-left-color:#1c1c1c;}',
+        '.cl-ordered-col>*{margin-top:0!important;margin-bottom:0!important;}',
+        '.cl-ordered-col{gap:4px;}',
+        'html.cl-sorting .cl-sort-child{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}',
+        'html.cl-sorting .cl-sort-child *{-webkit-user-drag:none;pointer-events:none;}',
+        'html.cl-sorting .cl-sort-child{outline:1px dashed rgba(127,127,127,.35);outline-offset:-2px;border-radius:14px;}',
+        '.cl-sort-child.cl-dragging{position:relative;z-index:20;cursor:grabbing;pointer-events:none;background:var(--cm-light-card,#fff)!important;box-shadow:0 10px 28px rgba(20,20,19,.16);opacity:.96;}',
+        '.hope-ui-dark .cl-sort-child.cl-dragging{background:var(--cm-dark-card,#232220)!important;box-shadow:0 10px 28px rgba(0,0,0,.45);}',
+        '.cl-sort-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 18px;border-radius:9999px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);background:#fff;color:#222;border:1px solid rgba(0,0,0,.08);white-space:nowrap;}',
+        '.hope-ui-dark .cl-sort-bar{background:#2a2a28;color:#eee;border-color:rgba(255,255,255,.1);}',
+        '.cl-sort-bar button{border:0;border-radius:9999px;padding:6px 14px;font-size:13px;cursor:pointer;background:rgba(127,127,127,.15);color:inherit;}',
+        '.cl-sort-bar button.cl-primary{background:#c96442;color:#fff;}',
+        '.cl-sort-toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:10000;padding:8px 18px;border-radius:9999px;font-size:14px;background:rgba(30,30,30,.9);color:#fff;pointer-events:none;}'
+    ].join('\n');
+    document.head.appendChild(style);
+
+    function toast(text) {
+        const el = document.createElement('div');
+        el.className = 'cl-sort-toast';
+        el.textContent = text;
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 2200);
+    }
+
+    function token() {
+        return localStorage.getItem('token') || '';
+    }
+
+    function getDir() {
+        let path = decodeURIComponent(location.pathname || '/');
+        if (path.length > 1) path = path.replace(/\/+$/, '');
+        return path || '/';
+    }
+
+    function joinPath(dir, name) {
+        return (dir === '/' ? '' : dir) + '/' + name;
+    }
+
+    function encodePath(path) {
+        return path.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function itemName(item) {
+        const a = item.matches('a') ? item : item.querySelector('a[href]') || item.closest('a[href]');
+        if (!a || !a.getAttribute('href')) return '';
+        try {
+            const parts = new URL(a.href, location.href).pathname.replace(/\/+$/, '').split('/');
+            return decodeURIComponent(parts[parts.length - 1] || '');
+        } catch (e) {
+            return '';
+        }
+    }
+
+    /* 找出列表容器和每一项在容器里的直接子节点（有的版本外面还包了一层动画 div） */
+    function collect() {
+        const items = Array.prototype.slice.call(document.querySelectorAll('.obj-box ' + ITEM_SELECTOR));
+        if (items.length < 2) return null;
+
+        let container = items[0].parentElement;
+        while (container && !container.contains(items[1])) container = container.parentElement;
+        if (!container) return null;
+
+        const entries = [];
+        items.forEach(function (item) {
+            let child = item;
+            while (child && child.parentElement !== container) child = child.parentElement;
+            const name = itemName(item);
+            if (child && name) entries.push({ el: child, name: name });
+        });
+
+        return { container: container, entries: entries };
+    }
+
+    function visualOrder(list) {
+        return list.entries.slice().sort(function (a, b) {
+            return (Number(a.el.style.order) || 0) - (Number(b.el.style.order) || 0);
+        }).map(function (e) { return e.name; });
+    }
+
+    function applyOrder(list, names) {
+        const index = {};
+        (names || []).forEach(function (n, i) { index[n] = i; });
+
+        const hasOrder = names && names.length;
+        const cs = getComputedStyle(list.container);
+        const isCol = cs.display.indexOf('flex') >= 0 && cs.flexDirection.indexOf('column') >= 0;
+
+        Array.prototype.forEach.call(list.container.children, function (child) {
+            if (!child.classList.contains('cl-sort-child')) child.style.order = hasOrder ? '-1' : '';
+        });
+
+        list.entries.forEach(function (e, domIndex) {
+            e.el.classList.add('cl-sort-child');
+            e.el.dataset.clName = e.name;
+            if (e.name === ORDER_FILE) {
+                e.el.style.display = 'none';
+                return;
+            }
+            const value = hasOrder ? (e.name in index ? index[e.name] : 100000 + domIndex) : domIndex;
+            if (e.el.style.order !== String(value)) e.el.style.order = String(value);
+        });
+
+        list.container.classList.toggle('cl-ordered-col', !!hasOrder && isCol);
+    }
+
+    function sortInfo(dir) {
+        return (window.__clSortFiles && window.__clSortFiles[dir]) || { all: [], file: '', order: [] };
+    }
+
+    async function apiRemove(dir, names) {
+        if (!names.length) return;
+        const res = await fetch('/api/fs/remove', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: token() },
+            body: JSON.stringify({ dir: dir, names: names })
+        });
+        const json = await res.json().catch(function () { return {}; });
+        if (json.code !== 200 && !/not found|不存在/i.test(json.message || '')) {
+            throw new Error(json.message || ('HTTP ' + res.status));
+        }
+    }
+
+    /* 每次保存用新文件名（带时间），再删掉旧的，避免网盘/缓存读到旧内容 */
+    async function saveOrder(dir, names) {
+        const old = sortInfo(dir).all.slice();
+        const file = '.cl-order.' + Date.now() + '.json';
+        const path = joinPath(dir, file);
+        const body = JSON.stringify({ version: 2, order: names });
+        const res = await fetch('/api/fs/put', {
+            method: 'PUT',
+            headers: {
+                Authorization: token(),
+                'File-Path': encodeURIComponent(path),
+                'As-Task': 'false',
+                'Content-Type': 'application/octet-stream'
+            },
+            body: new Blob([body], { type: 'application/json' })
+        });
+        const json = await res.json().catch(function () { return {}; });
+        if (json.code !== 200) throw new Error(json.message || ('HTTP ' + res.status));
+
+        if (window.__clSortWriteLocal) window.__clSortWriteLocal(dir, file, names);
+        if (window.__clClearDirSort) window.__clClearDirSort(dir);
+        try {
+            await apiRemove(dir, old.filter(function (n) { return n !== file; }));
+        } catch (e) {
+            console.warn('[OpenList 排序] 删除旧顺序文件失败：', e);
+        }
+    }
+
+    async function removeOrder(dir) {
+        await apiRemove(dir, sortInfo(dir).all.slice());
+        try { localStorage.removeItem('cl-order:' + dir); } catch (e) {}
+    }
+
+    /* 让 OpenList 重新拉一次列表（等于点工具栏的刷新），列表和歌单就都换成新顺序 */
+    function reloadList() {
+        const box = document.querySelector('.left-toolbar-box');
+        const refreshIcon = box && box.querySelector('svg:not(.cl-sort-btn)');
+        if (refreshIcon) {
+            refreshIcon.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        } else {
+            location.reload();
+        }
+    }
+
+    /* ---------- 工具栏按钮 ---------- */
+
+    function injectButton(list) {
+        const box = document.querySelector('.left-toolbar-box');
+        if (!box) return;
+
+        /* 放进工具栏的操作按钮那一组（刷新、新建、上传、离线下载……）的最后 */
+        let group = box.querySelector('.left-toolbar-in');
+        let before = null;
+
+        if (!group) {
+            const toggle = box.querySelector('.toolbar-toggle');
+            const icons = box.querySelectorAll('svg:not(.cl-sort-btn)');
+            if (!toggle || icons.length < 3) return; /* 工具栏收起时不加 */
+
+            let item = toggle;
+            while (item.parentElement && item.parentElement !== box && item.parentElement.children.length === 1) {
+                item = item.parentElement;
+            }
+            group = item.parentElement;
+            before = item;
+        }
+
+        let btn = box.querySelector('.cl-sort-btn');
+
+        if (btn && btn.parentElement !== group) {
+            btn.remove();
+            btn = null;
+        }
+
+        if (!btn) {
+            /* 拿紧挨着的原生图标（如「本地设置」）做样板 */
+            const prev = before ? before.previousElementSibling : group.lastElementChild;
+            const ref = (prev && (prev.matches('svg') ? prev : prev.querySelector('svg:not(.cl-sort-btn)'))) ||
+                group.querySelector('svg:not(.cl-sort-btn)') || box.querySelector('svg:not(.cl-sort-btn)');
+            if (!ref) return;
+
+            btn = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            btn.setAttribute('viewBox', '0 0 24 24');
+            btn.setAttribute('fill', 'none');
+            btn.setAttribute('stroke', 'currentColor');
+            btn.setAttribute('stroke-width', '2');
+            btn.setAttribute('stroke-linecap', 'round');
+            btn.setAttribute('stroke-linejoin', 'round');
+            /* 照抄旁边图标的样式类，大小、间距、颜色都一致 */
+            btn.setAttribute('class', (ref.getAttribute('class') || 'hope-icon') + ' cl-sort-btn');
+            btn.setAttribute('role', 'button');
+            btn.innerHTML = '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>';
+
+            /* 和原生按钮一样的左侧提示 */
+            let tip = null;
+            btn.addEventListener('mouseenter', function () {
+                const r = btn.getBoundingClientRect();
+                tip = document.createElement('div');
+                tip.className = 'cl-sort-tip';
+                tip.textContent = sorting ? '完成排序' : '拖动排序';
+                tip.style.left = (r.left - 8) + 'px';
+                tip.style.top = (r.top + r.height / 2) + 'px';
+                document.body.appendChild(tip);
+            });
+            btn.addEventListener('mouseleave', function () {
+                if (tip) tip.remove();
+                tip = null;
+            });
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                sorting ? finishSorting(true) : startSorting();
+            });
+            group.insertBefore(btn, before);
+        }
+
+        btn.style.display = list && token() ? '' : 'none';
+    }
+
+    /* 移动动画（FLIP）：记下位置 → 改顺序 → 从旧位置滑到新位置 */
+    function animateReorder(list, change, skip) {
+        const before = new Map();
+        list.entries.forEach(function (e) {
+            before.set(e.el, e.el.getBoundingClientRect());
+        });
+
+        change();
+
+        list.entries.forEach(function (e) {
+            if (e.el === skip) return;
+            const old = before.get(e.el);
+            const now = e.el.getBoundingClientRect();
+            const dx = old.left - now.left;
+            const dy = old.top - now.top;
+            if (!dx && !dy) return;
+
+            e.el.style.transition = 'none';
+            e.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            e.el.getBoundingClientRect();
+            e.el.style.transition = 'transform ' + MOVE_MS + 'ms ' + EASE;
+            e.el.style.transform = '';
+        });
+    }
+
+    /* ---------- 排序模式 ---------- */
+
+    let bar = null;
+
+    function startSorting() {
+        const list = collect();
+        if (!list) return toast('这个文件夹没有可以排序的文件');
+        if (!token()) return toast('请先登录再排序');
+
+        sorting = true;
+        dirty = false;
+        document.documentElement.classList.add('cl-sorting');
+
+        bar = document.createElement('div');
+        bar.className = 'cl-sort-bar';
+        bar.innerHTML = '<span>拖动文件调整顺序</span>' +
+            '<button type="button" data-act="reset">恢复默认</button>' +
+            '<button type="button" data-act="cancel">取消</button>' +
+            '<button type="button" class="cl-primary" data-act="done">完成</button>';
+        bar.addEventListener('click', function (e) {
+            const act = e.target && e.target.dataset && e.target.dataset.act;
+            if (act === 'done') finishSorting(true);
+            if (act === 'cancel') finishSorting(false);
+            if (act === 'reset') resetOrder();
+        });
+        document.body.appendChild(bar);
+    }
+
+    async function finishSorting(save) {
+        const dir = currentDir;
+        const list = collect();
+        const names = list ? visualOrder(list).filter(function (n) { return n !== ORDER_FILE; }) : [];
+
+        sorting = false;
+        document.documentElement.classList.remove('cl-sorting');
+        if (bar) bar.remove();
+        bar = null;
+
+        if (!save) {
+            if (list) applyOrder(list, null);
+            return;
+        }
+        if (!dirty) return;
+
+        try {
+            pending = { dir: dir, names: names };
+            await saveOrder(dir, names);
+            toast('顺序已保存');
+            reloadList();
+            setTimeout(function () {
+                if (pending && pending.names === names) {
+                    pending = null;
+                    schedule();
+                }
+            }, 8000);
+        } catch (e) {
+            pending = null;
+            console.warn('[OpenList 排序] 保存失败：', e);
+            toast('保存失败：' + e.message);
+            if (list) applyOrder(list, null);
+        }
+    }
+
+    async function resetOrder() {
+        const dir = currentDir;
+        sorting = false;
+        document.documentElement.classList.remove('cl-sorting');
+        if (bar) bar.remove();
+        bar = null;
+
+        try {
+            await removeOrder(dir);
+            const list = collect();
+            if (list) applyOrder(list, null);
+            toast('已恢复默认顺序');
+            reloadList();
+        } catch (e) {
+            toast('恢复失败：' + e.message);
+        }
+    }
+
+    /* ---------- 拖动：按住移动超过 8px 才开始；被拖的那一行跟着手走；越过别人一半才换位 ---------- */
+
+    const MOVE_MS = 320;
+    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+    function layoutRect(el, tx, ty) {
+        const r = el.getBoundingClientRect();
+        return { left: r.left - (tx || 0), top: r.top - (ty || 0), width: r.width, height: r.height };
+    }
+
+    function itemUnder(x, y) {
+        const el = document.elementFromPoint(x, y);
+        const child = el && el.closest ? el.closest('.cl-sort-child') : null;
+        return child && drag && child !== drag.el ? child : null;
+    }
+
+    function positionDragged() {
+        const L = layoutRect(drag.el, drag.tx, drag.ty);
+        drag.tx = (drag.x - drag.startX) - (L.left - drag.startL.left);
+        drag.ty = (drag.y - drag.startY) - (L.top - drag.startL.top);
+        drag.el.style.transform = 'translate(' + drag.tx + 'px,' + drag.ty + 'px)';
+    }
+
+    function tryReorder() {
+        if (Date.now() - drag.lastMove < MOVE_MS * 0.6) return;
+
+        const target = itemUnder(drag.x, drag.y);
+        if (!target) return;
+
+        const list = collect();
+        if (!list) return;
+
+        const names = visualOrder(list);
+        const from = names.indexOf(drag.name);
+        const to = names.indexOf(target.dataset.clName);
+        if (from < 0 || to < 0) return;
+
+        /* 越过目标的一半才换，防止过于灵敏 */
+        const r = target.getBoundingClientRect();
+        const self = layoutRect(drag.el, drag.tx, drag.ty);
+        const sameRow = Math.abs(r.top - self.top) < r.height / 2;
+        const pos = sameRow ? drag.x : drag.y;
+        const mid = sameRow ? r.left + r.width / 2 : r.top + r.height / 2;
+        if (to > from ? pos < mid : pos > mid) return;
+
+        names.splice(from, 1);
+        names.splice(to, 0, drag.name);
+        drag.lastMove = Date.now();
+        dirty = true;
+
+        animateReorder(list, function () {
+            applyOrder(list, names);
+        }, drag.el);
+        positionDragged();
+    }
+
+    function dragFrame() {
+        if (!drag || !drag.active) return;
+
+        const edge = 80;
+        let speed = 0;
+        if (drag.y < edge) speed = -Math.ceil((edge - drag.y) / 8);
+        else if (drag.y > window.innerHeight - edge) speed = Math.ceil((drag.y - (window.innerHeight - edge)) / 8);
+
+        if (speed) {
+            window.scrollBy(0, speed);
+            positionDragged();
+            tryReorder();
+        }
+        drag.raf = requestAnimationFrame(dragFrame);
+    }
+
+    document.addEventListener('pointerdown', function (e) {
+        if (!sorting || e.button > 0) return;
+        const child = e.target.closest && e.target.closest('.cl-sort-child');
+        if (!child) return;
+
+        e.preventDefault();
+        drag = {
+            el: child,
+            name: child.dataset.clName,
+            active: false,
+            startX: e.clientX,
+            startY: e.clientY,
+            x: e.clientX,
+            y: e.clientY,
+            tx: 0,
+            ty: 0,
+            lastMove: 0,
+            pointerId: e.pointerId
+        };
+    }, true);
+
+    document.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        e.preventDefault();
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+
+        if (!drag.active) {
+            if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 8) return;
+            drag.active = true;
+            drag.startL = layoutRect(drag.el, 0, 0);
+            drag.el.style.transition = 'box-shadow .2s, background-color .2s';
+            drag.el.classList.add('cl-dragging');
+            try { drag.el.setPointerCapture(drag.pointerId); } catch (err) {}
+            drag.raf = requestAnimationFrame(dragFrame);
+        }
+
+        positionDragged();
+        tryReorder();
+    }, true);
+
+    function endDrag() {
+        if (!drag) return;
+        const d = drag;
+        drag = null;
+        cancelAnimationFrame(d.raf);
+        if (!d.active) return;
+
+        /* 松手：滑回到新位置 */
+        d.el.style.transition = 'transform ' + MOVE_MS + 'ms ' + EASE + ', box-shadow .2s, background-color .2s';
+        d.el.style.transform = '';
+        d.el.classList.remove('cl-dragging');
+        setTimeout(function () {
+            if (!drag || drag.el !== d.el) d.el.style.transition = '';
+        }, MOVE_MS + 50);
+    }
+
+    document.addEventListener('pointerup', endDrag, true);
+    document.addEventListener('pointercancel', endDrag, true);
+
+    /* 排序模式下点文件不打开 */
+    ['click', 'dragstart', 'contextmenu'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            if (sorting && e.target.closest && e.target.closest('.cl-sort-child')) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+    });
+
+    /* ---------- 跟随页面变化 ---------- */
+
+    async function refresh() {
+        scheduled = false;
+        const dir = getDir();
+
+        if (dir !== currentDir) {
+            if (sorting) finishSorting(false);
+            currentDir = dir;
+        }
+
+        const list = collect();
+        injectButton(list);
+        if (!list) return;
+
+        /* 刚保存完：列表重新拉回来之前先保持新顺序，DOM 顺序对上了再清掉 */
+        if (pending && pending.dir === dir) {
+            const domNames = list.entries.map(function (e) { return e.name; });
+            if (domNames.join('\n') === pending.names.join('\n')) {
+                pending = null;
+            } else {
+                applyOrder(list, pending.names);
+                return;
+            }
+        }
+
+        if (!drag) applyOrder(list, sorting ? visualOrder(list) : null);
+    }
+
+    function schedule() {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(refresh, 120);
+    }
+
+    new MutationObserver(function (mutations) {
+        for (let i = 0; i < mutations.length; i++) {
+            const t = mutations[i].target;
+            if (t.nodeType === 1 && (t.closest('.cl-sort-bar') || t.closest('.cl-sort-toast'))) continue;
+            if (mutations[i].type === 'attributes') continue;
+            schedule();
+            return;
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+
+    schedule();
+})();
+</script>
